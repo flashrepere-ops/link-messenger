@@ -1,4 +1,5 @@
 import { auth, db } from './firebase-config.js';
+import { startChatExtra, bumpConversation, getReplyTarget, clearReplyTarget } from './chat-extra.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { collection, addDoc, onSnapshot, orderBy, query, where, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
  
@@ -159,7 +160,7 @@ window.pinCurrentConv = function() {
 }
  
 async function loadOtherUserProfile() {
-  if (!otherUserId) return;
+  if (!otherUserId || (currentUser && otherUserId === currentUser.uid)) return;
   try {
     const userSnap = await getDoc(doc(db, 'users', otherUserId));
     if (userSnap.exists()) {
@@ -187,21 +188,25 @@ onAuthStateChanged(auth, (user) => {
   }
   currentUser = user;
   loadOtherUserProfile();
-  loadMessages();
+  startChatExtra(user);
   markConversationAsRead();
   checkAutoReplies();
 });
  
 async function markConversationAsRead() {
   try {
-    await setDoc(doc(db, 'conversations', convId), {
-      [`unreadCount_${currentUser.uid}`]: 0
-    }, { merge: true });
+    if (otherUserId === currentUser.uid) return;
+    const upd = {
+      [`unreadCount_${currentUser.uid}`]: 0,
+      [`deliveredAt_${currentUser.uid}`]: serverTimestamp()
+    };
+    if (localStorage.getItem('readReceipts') !== 'false') upd[`readAt_${currentUser.uid}`] = serverTimestamp();
+    await updateDoc(doc(db, 'conversations', convId), upd);
   } catch(e) { console.error(e); }
 }
  
 async function checkAutoReplies() {
-  if (!otherUserId) return;
+  if (!otherUserId || otherUserId === currentUser.uid) return;
   try {
     const otherSnap = await getDoc(doc(db, 'users', otherUserId));
     if (!otherSnap.exists()) return;
@@ -239,6 +244,7 @@ async function sendAutoMessage(text) {
     await setDoc(doc(db, 'conversations', convId), {
       participants: [currentUser.uid, otherUserId],
       lastMessage: text,
+      lastSenderId: otherUserId,
       updatedAt: serverTimestamp(),
       [`unreadCount_${currentUser.uid}`]: increment(1)
     }, { merge: true });
@@ -261,154 +267,6 @@ function formatTime(timestamp) {
   return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 }
  
-function loadMessages() {
-  const container = document.getElementById('messages-container');
-  const q = query(
-    collection(db, 'conversations', convId, 'messages'),
-    orderBy('createdAt', 'asc')
-  );
- 
-  onSnapshot(q, (snap) => {
-    container.innerHTML = '';
-    let hasNewIncoming = false;
-    const unreadIncomingIds = [];
- 
-    snap.forEach((d) => {
-      const msg = d.data();
-      const clearedAt = Number(localStorage.getItem('clearedAt_' + convId) || 0);
-      const createdMs = msg.createdAt ? msg.createdAt.toMillis() : Date.now();
-      if (createdMs <= clearedAt) return;
-      if (msg.expiresAt && msg.expiresAt.toMillis() <= Date.now()) {
-        if (msg.senderId === currentUser.uid) {
-          deleteDoc(doc(db, 'conversations', convId, 'messages', d.id)).catch(() => {});
-        }
-        return;
-      }
-      const isMine = msg.senderId === currentUser.uid;
- 
-      if (!isMine && !msg.read) {
-        unreadIncomingIds.push(d.id);
-      }
- 
-      if (!firstMessagesLoad && !isMine && !knownMessageIds.has(d.id)) {
-        hasNewIncoming = true;
-      }
-      knownMessageIds.add(d.id);
- 
-      const div = document.createElement('div');
-      div.className = `message ${isMine ? 'mine' : 'theirs'}`;
- 
-      const checkmark = isMine
-        ? `<span class="msg-check" style="color:${msg.read ? '#53bdeb' : '#8696a0'}">${msg.read ? '✓✓' : '✓'}</span>`
-        : '';
- 
-      if (msg.audio) {
-        div.innerHTML = `
-          <div class="audio-message">
-            <audio controls src="${msg.audio}"></audio>
-          </div>
-          <div class="time">${formatTime(msg.createdAt)} ${checkmark}</div>
-        `;
-      } else if (msg.image) {
-        div.innerHTML = `
-          <img src="${msg.image}" style="max-width:100%;border-radius:8px;" />
-          <div class="time">${formatTime(msg.createdAt)} ${checkmark}</div>
-        `;
-      } else if (msg.document) {
-        div.innerHTML = `
-          <a href="${msg.document}" download="${msg.docName}" class="doc-card" style="color:inherit;text-decoration:none">
-            <span class="doc-card-icon">📄</span>
-            <div>
-              <div class="struct-card-title">${msg.docName}</div>
-              <div class="struct-card-sub">${msg.docSize ? Math.round(msg.docSize/1024) + ' Ko' : ''}</div>
-            </div>
-          </a>
-          <div class="time">${formatTime(msg.createdAt)} ${checkmark}</div>
-        `;
-      } else if (msg.catalogue) {
-        div.innerHTML = `
-          <div class="struct-card">
-            <div class="struct-card-title">🏬 ${msg.catalogue.name}</div>
-            ${msg.catalogue.price ? `<div class="struct-card-sub">${msg.catalogue.price} €</div>` : ''}
-            ${msg.catalogue.desc ? `<div class="struct-card-sub">${msg.catalogue.desc}</div>` : ''}
-          </div>
-          <div class="time">${formatTime(msg.createdAt)} ${checkmark}</div>
-        `;
-      } else if (msg.location) {
-        const mapUrl = `https://www.google.com/maps?q=${msg.location.lat},${msg.location.lng}`;
-        div.innerHTML = `
-          <a href="${mapUrl}" target="_blank" class="location-card">
-            <div class="struct-card">
-              <div class="struct-card-title">📍 Position partagée</div>
-              <div class="struct-card-sub">Ouvrir dans Google Maps</div>
-            </div>
-          </a>
-          <div class="time">${formatTime(msg.createdAt)} ${checkmark}</div>
-        `;
-      } else if (msg.contactCard) {
-        div.innerHTML = `
-          <div class="struct-card">
-            <div class="struct-card-title">👤 ${msg.contactCard.username}</div>
-            <div class="struct-card-sub">Contact partagé</div>
-          </div>
-          <div class="time">${formatTime(msg.createdAt)} ${checkmark}</div>
-        `;
-      } else if (msg.poll) {
-        const votes = msg.poll.votes || {};
-        const myVote = votes[currentUser.uid];
-        const counts = msg.poll.options.map((_, i) =>
-          Object.values(votes).filter(v => v === i).length
-        );
-        const optionsHtml = msg.poll.options.map((opt, i) => `
-          <div class="poll-option-row ${myVote === i ? 'voted' : ''}" onclick="voteOnPoll('${d.id}', ${i})">
-            <span>${opt}</span>
-            <span>${counts[i]}</span>
-          </div>
-        `).join('');
-        div.innerHTML = `
-          <div class="struct-card">
-            <div class="struct-card-title">📊 ${msg.poll.question}</div>
-            ${optionsHtml}
-          </div>
-          <div class="time">${formatTime(msg.createdAt)} ${checkmark}</div>
-        `;
-      } else if (msg.event) {
-        div.innerHTML = `
-          <div class="struct-card">
-            <div class="struct-card-title">📅 ${msg.event.title}</div>
-            <div class="struct-card-sub">${msg.event.date}${msg.event.time ? ' à ' + msg.event.time : ''}</div>
-            ${msg.event.location ? `<div class="struct-card-sub">📍 ${msg.event.location}</div>` : ''}
-          </div>
-          <div class="time">${formatTime(msg.createdAt)} ${checkmark}</div>
-        `;
-      } else {
-        const giantEmojiEnabled = localStorage.getItem('giantEmoji') !== 'false';
-        const isEmojiOnly = giantEmojiEnabled && isMessageEmojiOnly(msg.text);
-        div.innerHTML = `
-          <div class="msg-text ${isEmojiOnly ? 'msg-emoji-only' : ''}">${msg.text}</div>
-          <div class="time">${formatTime(msg.createdAt)} ${checkmark}</div>
-        `;
-      }
- 
-      container.appendChild(div);
-    });
- 
-    if (hasNewIncoming) playNotificationSound();
-    firstMessagesLoad = false;
- 
-    const readReceiptsEnabled = localStorage.getItem('readReceipts') !== 'false';
-    if (unreadIncomingIds.length && readReceiptsEnabled) {
-      unreadIncomingIds.forEach(async (msgId) => {
-        try {
-          await updateDoc(doc(db, 'conversations', convId, 'messages', msgId), { read: true });
-        } catch(e) { console.error(e); }
-      });
-    }
- 
-    container.scrollTop = container.scrollHeight;
-  });
-}
- 
 async function doSend() {
   const input = document.getElementById('message-input');
   const text = input.value.trim();
@@ -425,12 +283,14 @@ async function doSend() {
   try {
     await addDoc(collection(db, 'conversations', convId, 'messages'), {
       text: text,
+      replyTo: getReplyTarget(),
       senderId: currentUser.uid,
       read: false,
       expiresAt: expiryField(),
       createdAt: serverTimestamp()
     });
  
+    clearReplyTarget();
     await sendConvUpdate(text);
  
   } catch(e) {
@@ -469,7 +329,7 @@ async function startRecording() {
             expiresAt: expiryField(),
             createdAt: serverTimestamp()
           });
-          await sendConvUpdate('🎤 Message vocal');
+          await sendConvUpdate('Message vocal');
         } catch(e) {
           console.error(e);
         }
@@ -655,14 +515,14 @@ window.openCamera = function() {
       const imageData = await window.LM_compressDataUrl(ev.target.result);
       try {
         await addDoc(collection(db, 'conversations', convId, 'messages'), {
-          text: '📷 Photo',
+          text: 'Photo',
           image: imageData,
           senderId: currentUser.uid,
           read: false,
           expiresAt: expiryField(),
           createdAt: serverTimestamp()
         });
-        await sendConvUpdate('📷 Photo');
+        await sendConvUpdate('Photo');
       } catch(e) {
         console.error(e);
       }
@@ -684,12 +544,7 @@ function closeAttachPanel() {
 }
  
 async function sendConvUpdate(lastMessage) {
-  await setDoc(doc(db, 'conversations', convId), {
-    participants: [currentUser.uid, otherUserId],
-    lastMessage,
-    updatedAt: serverTimestamp(),
-    [`unreadCount_${otherUserId}`]: increment(1)
-  }, { merge: true });
+  await bumpConversation(convId, otherUserId, lastMessage);
 }
  
 // ---- MODALE GÉNÉRIQUE ----
@@ -733,7 +588,7 @@ window.handleDocumentFile = async function(event) {
         expiresAt: expiryField(),
         createdAt: serverTimestamp()
       });
-      await sendConvUpdate('📄 ' + file.name);
+      await sendConvUpdate('Document : ' + file.name);
     } catch(e) {
       console.error(e);
     }
@@ -758,7 +613,7 @@ window.handleGalleryFiles = async function(event) {
       reader.onload = async (ev) => {
         try {
           await addDoc(collection(db, 'conversations', convId, 'messages'), {
-            text: '🖼️ Photo',
+            text: 'Photo',
             image: await window.LM_compressDataUrl(ev.target.result),
             senderId: currentUser.uid,
             read: false,
@@ -773,7 +628,7 @@ window.handleGalleryFiles = async function(event) {
       reader.readAsDataURL(file);
     });
   }
-  await sendConvUpdate(files.length > 1 ? `🖼️ ${files.length} photos` : '🖼️ Photo');
+  await sendConvUpdate(files.length > 1 ? `${files.length} photos` : 'Photo');
 }
  
 // ---- 3. CATALOGUE ----
@@ -806,7 +661,7 @@ window.sendCatalogueItem = async function() {
       expiresAt: expiryField(),
       createdAt: serverTimestamp()
     });
-    await sendConvUpdate('🏬 ' + name);
+    await sendConvUpdate('Produit : ' + name);
     closeModal();
   } catch(e) { console.error(e); }
 }
@@ -861,7 +716,7 @@ window.attachLocation = function() {
         expiresAt: expiryField(),
         createdAt: serverTimestamp()
       });
-      await sendConvUpdate('📍 Position partagée');
+      await sendConvUpdate('Position partagée');
     } catch(e) { console.error(e); }
   }, () => {
     alert('Impossible d\'obtenir ta position. Vérifie les autorisations !');
@@ -925,7 +780,7 @@ window.sendContactCard = async function(uid, username) {
       expiresAt: expiryField(),
       createdAt: serverTimestamp()
     });
-    await sendConvUpdate('👤 Contact : ' + username);
+    await sendConvUpdate('Contact : ' + username);
     closeModal();
   } catch(e) { console.error(e); }
 }
@@ -969,7 +824,7 @@ window.sendPoll = async function() {
       expiresAt: expiryField(),
       createdAt: serverTimestamp()
     });
-    await sendConvUpdate('📊 Sondage : ' + question);
+    await sendConvUpdate('Sondage : ' + question);
     closeModal();
   } catch(e) { console.error(e); }
 }
@@ -1022,7 +877,7 @@ window.sendEvent = async function() {
       expiresAt: expiryField(),
       createdAt: serverTimestamp()
     });
-    await sendConvUpdate('📅 ' + title);
+    await sendConvUpdate('Événement : ' + title);
     closeModal();
   } catch(e) { console.error(e); }
 }

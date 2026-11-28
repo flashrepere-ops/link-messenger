@@ -82,7 +82,8 @@ function loadStatuses() {
     const items = [];
  
     for (const uid of userIds) {
-      const userSnap = await getDoc(doc(db, 'users', uid));
+      let userSnap = null;
+      try { userSnap = await getDoc(doc(db, 'users', uid)); } catch(e) { continue; }
       if (!userSnap.exists()) continue;
       const userData = userSnap.data();
       const statuses = byUser[uid].sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
@@ -94,6 +95,11 @@ function loadStatuses() {
       const bLast = b.statuses[b.statuses.length - 1].createdAt?.seconds || 0;
       return bLast - aLast;
     });
+ 
+    if (!items.length) {
+      list.innerHTML = '<div style="text-align:center;padding:60px 20px;color:#8696a0"><p style="font-size:16px;margin-bottom:8px">Aucun statut</p><p style="font-size:13px">Appuie sur le bouton appareil photo pour publier le premier !</p></div>';
+      return;
+    }
  
     list.innerHTML = items.map(item => {
       const last = item.statuses[item.statuses.length - 1];
@@ -112,6 +118,11 @@ function loadStatuses() {
     }).join('');
  
     window.__statusGroups = items;
+  }, (err) => {
+    console.error(err);
+    const denied = err && err.code === 'permission-denied';
+    list.innerHTML = '<div style="text-align:center;padding:50px 24px;color:#fda4af"><p style="font-size:15px;margin-bottom:8px">Impossible de charger les statuts</p><p style="font-size:13px;color:#8696a0">' +
+      (denied ? "Permission refusée : les règles Firestore de ce projet n'autorisent pas la lecture des statuts." : 'Vérifie ta connexion et réessaie.') + '</p></div>';
   });
 }
  
@@ -185,7 +196,7 @@ window.publishStatus = async function() {
     closeStatusComposer();
   } catch(e) {
     console.error(e);
-    alert('Erreur lors de la publication.');
+    alert('Publication impossible : ' + (e && e.code === 'permission-denied' ? 'permission refusée par les règles Firestore.' : 'vérifie ta connexion.'));
   }
 }
  

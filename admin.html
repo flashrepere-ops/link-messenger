@@ -40,8 +40,8 @@
 <div class="admin-wrap">
  
   <div class="settings-header">
-    <button class="back-btn" onclick="window.location.href='settings.html'">←</button>
-    <span>👑 Administration</span>
+    <button class="back-btn" onclick="window.location.href='settings.html'"><span data-icon="arrow-left"></span></button>
+    <span><span data-icon="crown"></span> Administration</span>
   </div>
  
   <!-- Accès refusé -->
@@ -54,16 +54,16 @@
   <div id="admin-content" style="display:none">
  
     <div class="admin-tabs">
-      <button class="admin-tab active" data-tab="dash" onclick="showTab('dash')">📊 Tableau de bord</button>
-      <button class="admin-tab" data-tab="users" onclick="showTab('users')">👥 Utilisateurs</button>
-      <button class="admin-tab" data-tab="news" onclick="showTab('news')">📢 Annonces</button>
-      <button class="admin-tab" data-tab="statuses" onclick="showTab('statuses')">🔵 Statuts</button>
+      <button class="admin-tab active" data-tab="dash" onclick="showTab('dash')"><span data-icon="chart"></span> Tableau de bord</button>
+      <button class="admin-tab" data-tab="users" onclick="showTab('users')"><span data-icon="users"></span> Utilisateurs</button>
+      <button class="admin-tab" data-tab="news" onclick="showTab('news')"><span data-icon="megaphone"></span> Annonces</button>
+      <button class="admin-tab" data-tab="statuses" onclick="showTab('statuses')"><span data-icon="status"></span> Statuts</button>
     </div>
  
     <!-- Tableau de bord -->
     <div class="admin-panel active" id="panel-dash">
       <div class="stat-grid" id="stat-grid"></div>
-      <button class="settings-btn" style="margin-top:14px;width:100%" onclick="loadDashboard()">🔄 Actualiser</button>
+      <button class="settings-btn" style="margin-top:14px;width:100%" onclick="loadDashboard()"><span data-icon="refresh"></span> Actualiser</button>
     </div>
  
     <!-- Utilisateurs -->
@@ -75,7 +75,7 @@
     <!-- Annonces -->
     <div class="admin-panel" id="panel-news">
       <textarea id="news-text" class="admin-text" placeholder="Message envoyé à tous les utilisateurs..."></textarea>
-      <button class="settings-btn" style="width:100%;margin-bottom:16px" onclick="publishAnnouncement()">📢 Publier l'annonce</button>
+      <button class="settings-btn" style="width:100%;margin-bottom:16px" onclick="publishAnnouncement()"><span data-icon="megaphone"></span> Publier l'annonce</button>
       <div id="news-list"></div>
     </div>
  

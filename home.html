@@ -17,31 +17,14 @@
   <!-- HEADER -->
   <div class="header header-whatsapp">
     <div class="header-left">
-      <div class="app-logo">💬</div>
+      <div class="app-logo"><span data-icon="chat"></span></div>
       <span class="app-name">Link Messenger</span>
     </div>
     <div class="header-right">
-      <button class="icon-btn" onclick="showSearch()">🔍</button>
-      <button class="icon-btn" onclick="openSettings()">⚙️</button>
+      <button class="icon-btn" aria-label="Rechercher" onclick="showSearch()"><span data-icon="search"></span></button>
+      <button class="icon-btn" aria-label="Utilisateurs" onclick="openDirectory()"><span data-icon="users"></span></button>
+      <button class="icon-btn" aria-label="Paramètres" onclick="openSettings()"><span data-icon="settings"></span></button>
     </div>
-  </div>
- 
-  <!-- BARRE SUPÉRIEURE DE SECTIONS -->
-  <div class="top-section-bar">
-    <button class="top-section-btn active">Discussions</button>
-    <button class="top-section-btn" onclick="window.location.href='status.html'">Statuts</button>
-    <button class="top-section-btn" onclick="window.location.href='calls.html'">Appels</button>
-    <button class="top-section-btn" onclick="window.location.href='settings.html'">Outils</button>
-  </div>
- 
-  <!-- BARRE DE RECHERCHE -->
-  <div id="search-box" style="display:none">
-    <div class="search-bar">
-      <span>🔍</span>
-      <input type="text" id="search-input" placeholder="Rechercher un utilisateur..." />
-    </div>
-    <button class="search-btn" onclick="searchUser()">Chercher</button>
-    <div id="search-result"></div>
   </div>
  
   <!-- ONGLETS -->
@@ -59,15 +42,15 @@
     </div>
   </div>
  
-  <!-- BOUTON ANNUAIRE -->
-  <button class="fab" onclick="openDirectory()">👥</button>
+  <!-- BOUTON LIA -->
+  <button class="fab fab-ai" aria-label="Lia" onclick="window.location.href='ai.html'"><span data-icon="bot"></span></button>
  
   <!-- PANNEAU ANNUAIRE DES UTILISATEURS -->
   <div class="directory-overlay" id="directory-overlay" style="display:none" onclick="closeDirectory(event)">
     <div class="directory-box">
       <div class="directory-header">
-        <span>👥 Utilisateurs inscrits</span>
-        <button class="directory-close" onclick="closeDirectory()">✕</button>
+        <span><span data-icon="users"></span> Utilisateurs inscrits</span>
+        <button class="directory-close" onclick="closeDirectory()"><span data-icon="x"></span></button>
       </div>
       <div class="directory-list" id="directory-list">
         <div class="loading">
@@ -78,22 +61,35 @@
     </div>
   </div>
  
+  <!-- RECHERCHE GLOBALE -->
+  <div class="search-overlay" id="search-overlay" style="display:none">
+    <div class="search-top">
+      <button class="back-btn" aria-label="Retour" onclick="closeSearch()"><span data-icon="arrow-left"></span></button>
+      <div class="search-field">
+        <span><span data-icon="search"></span></span>
+        <input type="text" id="global-search-input" placeholder="Rechercher dans Link..." autocomplete="off" />
+      </div>
+    </div>
+    <div class="search-chips" id="search-chips"></div>
+    <div class="search-results" id="search-results"></div>
+  </div>
+ 
   <!-- BARRE DU BAS -->
   <div class="bottom-nav">
     <button class="nav-btn active" onclick="goToTab(this, 'home')">
-      <span>💬</span>
+      <span><span data-icon="chat"></span></span>
       <span>Discussions</span>
     </button>
     <button class="nav-btn" onclick="goToTab(this, 'calls')">
-      <span>📞</span>
+      <span><span data-icon="phone"></span></span>
       <span>Appels</span>
     </button>
     <button class="nav-btn" onclick="goToTab(this, 'status')">
-      <span>🔵</span>
+      <span><span data-icon="status"></span></span>
       <span>Statuts</span>
     </button>
-    <button class="nav-btn" onclick="goToTab(this, 'settings')">
-      <span>⚙️</span>
+    <button class="nav-btn" onclick="goToTab(this, 'tools')">
+      <span><span data-icon="tool"></span></span>
       <span>Outils</span>
     </button>
   </div>

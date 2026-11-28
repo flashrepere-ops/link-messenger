@@ -1,7 +1,8 @@
 import { auth, db } from './firebase-config.js';
 import { maybeShowNovaCard } from './crosspromo.js';
+import { openGlobalSearch, closeGlobalSearch } from './search.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { collection, query, where, orderBy, limit, onSnapshot, doc, getDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { collection, query, where, orderBy, limit, onSnapshot, doc, getDoc, getDocs, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
  
 if (localStorage.getItem('darkMode') === 'true') {
   document.body.classList.add('dark-mode');
@@ -11,6 +12,9 @@ if (localStorage.getItem('powerSaver') === 'true') {
 }
  
 let currentUser = null;
+ 
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const deliveredMarked = new Set();
  
 const colors = ['#e53935','#8e24aa','#1e88e5','#00897b','#f4511e','#6d4c41','#00acc1','#43a047'];
  
@@ -84,19 +88,15 @@ onAuthStateChanged(auth, async (user) => {
   }
  
   loadConversations();
+  handleAddParam();
 });
  
 window.openSettings = function() {
   window.location.href = 'settings.html';
 }
  
-window.showSearch = function() {
-  const box = document.getElementById('search-box');
-  box.style.display = box.style.display === 'none' ? 'block' : 'none';
-  if (box.style.display === 'block') {
-    document.getElementById('search-input').focus();
-  }
-}
+window.showSearch = function() { openGlobalSearch(); }
+window.closeSearch = function() { closeGlobalSearch(); }
  
 window.switchTab = function(btn, tab) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -114,6 +114,8 @@ window.goToTab = function(btn, tab) {
     window.location.href = 'calls.html';
   } else if (tab === 'status') {
     window.location.href = 'status.html';
+  } else if (tab === 'tools') {
+    window.location.href = 'tools.html';
   } else if (tab === 'settings') {
     window.location.href = 'settings.html';
   }
@@ -127,7 +129,9 @@ function filterConversations(tab) {
   if (tab === 'unread') {
     filtered = allConvs.filter(c => c.unread > 0);
   } else if (tab === 'favorites') {
-    filtered = allConvs.filter(c => c.favorite);
+    let fav = [];
+    try { fav = JSON.parse(localStorage.getItem('favoriteContacts')) || []; } catch(e) {}
+    filtered = allConvs.filter(c => fav.includes(c.otherUserId));
   }
  
   if (filtered.length === 0) {
@@ -147,32 +151,45 @@ function filterConversations(tab) {
   renderConversations(filtered);
 }
  
+function tickFor(c) {
+  if (!c.lastSenderId || c.lastSenderId !== currentUser.uid || c.otherUserId === currentUser.uid) return '';
+  const grey = n => '<span class="list-tick" style="color:#8696a0">' + window.icon(n) + '</span>';
+  if (c.pending || !c.updatedAt) return grey('clock');
+  const ms = c.updatedAt.toMillis();
+  const readAt = c['readAt_' + c.otherUserId];
+  const deliveredAt = c['deliveredAt_' + c.otherUserId];
+  const read = readAt && readAt.toMillis && readAt.toMillis() >= ms;
+  const delivered = read || (deliveredAt && deliveredAt.toMillis && deliveredAt.toMillis() >= ms);
+  if (read) return '<span class="list-tick" style="color:#53bdeb">' + window.icon('check-double') + '</span>';
+  return delivered ? grey('check-double') : grey('check');
+}
+ 
 function renderConversations(convs) {
   const list = document.getElementById('conversations-list');
   list.innerHTML = '';
   let pinned = [];
   try { pinned = JSON.parse(localStorage.getItem('pinnedConvs')) || []; } catch(e) {}
- 
   const hidePreview = localStorage.getItem('hidePreview') === 'true';
+  let i = 0;
+ 
   for (const c of convs) {
+    const isSelf = c.otherUserId === currentUser.uid;
+    const name = isSelf ? 'Messages enregistrés' : (c.otherUser.username || 'Utilisateur');
     const item = document.createElement('div');
     item.className = 'conv-item';
+    item.style.setProperty('--i', Math.min(i++, 10));
     const unreadCount = c.unread || 0;
     const isPinned = pinned.includes(c.otherUserId);
-    item.innerHTML = `
-      ${createAvatar(c.otherUser)}
-      <div class="conv-info">
-        <div class="conv-top">
-          <span class="conv-name">${isPinned ? '📌 ' : ''}${c.otherUser.username}</span>
-          <span class="conv-time">${timeAgo(c.updatedAt)}</span>
-        </div>
-        <div class="conv-bottom">
-          <span class="conv-last-msg">${hidePreview ? 'Message' : (c.lastMessage || 'Démarrer la discussion')}</span>
-          ${unreadCount > 0 ? `<span class="badge">${unreadCount}</span>` : ''}
-        </div>
-      </div>
-    `;
-    item.onclick = () => window.startChat(c.otherUser.uid, c.otherUser.username);
+    const avatar = isSelf
+      ? '<div class="avatar" style="background:var(--accent-color)">' + window.icon('bookmark') + '</div>'
+      : createAvatar(c.otherUser);
+    const preview = hidePreview ? 'Message' : (c.lastMessage || 'Démarrer la discussion');
+    item.innerHTML = avatar +
+      '<div class="conv-info"><div class="conv-top"><span class="conv-name">' + (isPinned ? window.icon('pin') + ' ' : '') + esc(name) + '</span>' +
+      '<span class="conv-time">' + timeAgo(c.updatedAt) + '</span></div>' +
+      '<div class="conv-bottom"><span class="conv-last-msg">' + tickFor(c) + esc(preview) + '</span>' +
+      (unreadCount > 0 && !isSelf ? '<span class="badge">' + unreadCount + '</span>' : '') + '</div></div>';
+    item.onclick = () => window.startChat(c.otherUser.uid, name);
     list.appendChild(item);
   }
 }
@@ -223,7 +240,7 @@ window.searchUser = async function() {
 window.startChat = function(otherUid, otherUsername) {
   const ids = [currentUser.uid, otherUid].sort();
   const convId = ids.join('_');
-  window.location.href = `chat.html?conv=${convId}&user=${otherUid}&name=${otherUsername}`;
+  window.location.href = `chat.html?conv=${convId}&user=${otherUid}&name=${encodeURIComponent(otherUsername)}`;
 }
  
 window.openDirectory = async function() {
@@ -282,7 +299,7 @@ function loadConversations() {
         <div style="text-align:center;padding:40px;color:#8696a0">
           <div style="font-size:48px;margin-bottom:16px">💬</div>
           <p style="font-size:16px;margin-bottom:8px">Aucune conversation</p>
-          <p style="font-size:13px">Appuie sur ✏️ pour démarrer une discussion</p>
+          <p style="font-size:13px">Appuie sur l'icône des utilisateurs en haut pour démarrer une discussion</p>
         </div>
       `;
       return;
@@ -291,11 +308,21 @@ function loadConversations() {
     allConvs = [];
     for (const d of snap.docs) {
       const data = d.data();
-      const otherUid = data.participants.find(p => p !== currentUser.uid);
+      const otherUid = data.participants.find(p => p !== currentUser.uid) || currentUser.uid;
       const userSnap = await getDoc(doc(db, 'users', otherUid));
       if (!userSnap.exists()) continue;
       const unread = data[`unreadCount_${currentUser.uid}`] || 0;
-      allConvs.push({ id: d.id, ...data, unread, otherUserId: otherUid, otherUser: userSnap.data() });
+      allConvs.push({ id: d.id, ...data, unread, otherUserId: otherUid, otherUser: userSnap.data(), pending: d.metadata.hasPendingWrites });
+ 
+      // Distribué : mon appareil a bien reçu le dernier message de l'autre
+      if (data.lastSenderId && data.lastSenderId !== currentUser.uid && data.updatedAt && otherUid !== currentUser.uid) {
+        const mine = data['deliveredAt_' + currentUser.uid];
+        const key = d.id + ':' + data.updatedAt.seconds;
+        if (!(mine && mine.toMillis() >= data.updatedAt.toMillis()) && !deliveredMarked.has(key)) {
+          deliveredMarked.add(key);
+          updateDoc(doc(db, 'conversations', d.id), { ['deliveredAt_' + currentUser.uid]: serverTimestamp() }).catch(() => {});
+        }
+      }
     }
  
     let archived = [];
@@ -314,6 +341,7 @@ function loadConversations() {
       return (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0);
     });
  
+    window.__lmConvs = allConvs;
     renderConversations(allConvs);
   });
 }
@@ -347,3 +375,17 @@ async function loadAnnouncement() {
 }
 loadAnnouncement();
 maybeShowNovaCard();
+ 
+ 
+// ============ AJOUT PAR CODE QR : home.html?add=IDENTIFIANT ============
+async function handleAddParam() {
+  const uid = new URLSearchParams(window.location.search).get('add');
+  if (!uid || uid === currentUser.uid) return;
+  try {
+    const snap = await getDoc(doc(db, 'users', uid));
+    if (snap.exists()) {
+      window.history.replaceState(null, '', 'home.html');
+      window.startChat(uid, snap.data().username || 'Contact');
+    }
+  } catch(e) { /* profil introuvable */ }
+}

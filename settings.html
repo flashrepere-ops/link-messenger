@@ -18,7 +18,7 @@
   <div id="view-main">
  
     <div class="settings-header">
-      <button class="back-btn" onclick="window.history.back()">←</button>
+      <button class="back-btn" onclick="window.history.back()"><span data-icon="arrow-left"></span></button>
       <span>Paramètres</span>
     </div>
  
@@ -29,14 +29,14 @@
         <div class="profile-name" id="profile-name">Chargement...</div>
         <div class="profile-status" id="profile-status">Hey, j'utilise Link Messenger !</div>
       </div>
-      <span style="color:#8696a0;font-size:20px">›</span>
+      <span style="color:#8696a0;font-size:20px"><span data-icon="chevron-right"></span></span>
     </div>
  
     <!-- Catégories -->
     <div class="settings-categories">
  
       <div class="settings-category-item">
-        <div class="cat-icon" style="background:#16a34a">💳</div>
+        <div class="cat-icon" style="background:#16a34a"><span data-icon="wallet"></span></div>
         <div class="cat-info">
           <div class="cat-title">Link Pay</div>
           <div class="cat-sub" id="wallet-balance">Solde de test : 0 F</div>
@@ -44,108 +44,108 @@
       </div>
  
       <div class="settings-category-item" onclick="openView('view-compte')">
-        <div class="cat-icon" style="background:#3b82f6">👤</div>
+        <div class="cat-icon" style="background:#3b82f6"><span data-icon="user"></span></div>
         <div class="cat-info">
           <div class="cat-title">Compte & Profil</div>
           <div class="cat-sub">Nom, statut, photo, sécurité</div>
         </div>
-        <span class="cat-arrow">›</span>
+        <span class="cat-arrow"><span data-icon="chevron-right"></span></span>
       </div>
  
       <div class="settings-category-item" onclick="openView('view-confidentialite')">
-        <div class="cat-icon" style="background:#10b981">🛡️</div>
+        <div class="cat-icon" style="background:#10b981"><span data-icon="shield"></span></div>
         <div class="cat-info">
           <div class="cat-title">Confidentialité & Sécurité</div>
           <div class="cat-sub">Blocage, accusés, auto-suppression</div>
         </div>
-        <span class="cat-arrow">›</span>
+        <span class="cat-arrow"><span data-icon="chevron-right"></span></span>
       </div>
  
       <div class="settings-category-item" onclick="openView('view-notifications')">
-        <div class="cat-icon" style="background:#f59e0b">🔔</div>
+        <div class="cat-icon" style="background:#f59e0b"><span data-icon="bell"></span></div>
         <div class="cat-info">
           <div class="cat-title">Notifications & Sons</div>
           <div class="cat-sub">Sons, alertes, badges</div>
         </div>
-        <span class="cat-arrow">›</span>
+        <span class="cat-arrow"><span data-icon="chevron-right"></span></span>
       </div>
  
       <div class="settings-category-item" onclick="openView('view-apparence')">
-        <div class="cat-icon" style="background:#8b5cf6">🎨</div>
+        <div class="cat-icon" style="background:#8b5cf6"><span data-icon="palette"></span></div>
         <div class="cat-info">
           <div class="cat-title">Discussion & Apparence</div>
           <div class="cat-sub">Thème, couleurs, fond d'écran, texte</div>
         </div>
-        <span class="cat-arrow">›</span>
+        <span class="cat-arrow"><span data-icon="chevron-right"></span></span>
       </div>
  
       <div class="settings-category-item" onclick="openView('view-donnees')">
-        <div class="cat-icon" style="background:#f97316">📊</div>
+        <div class="cat-icon" style="background:#f97316"><span data-icon="chart"></span></div>
         <div class="cat-info">
           <div class="cat-title">Données, Stockage & Réseau</div>
           <div class="cat-sub">Cache, stockage, économie d'énergie</div>
         </div>
-        <span class="cat-arrow">›</span>
+        <span class="cat-arrow"><span data-icon="chevron-right"></span></span>
       </div>
  
       <div class="settings-category-item" onclick="openView('view-fonctionnalites')">
-        <div class="cat-icon" style="background:#06b6d4">💬</div>
+        <div class="cat-icon" style="background:#06b6d4"><span data-icon="chat"></span></div>
         <div class="cat-info">
           <div class="cat-title">Fonctionnalités avancées</div>
           <div class="cat-sub">Groupes, dossiers, réponses, messages auto</div>
         </div>
-        <span class="cat-arrow">›</span>
+        <span class="cat-arrow"><span data-icon="chevron-right"></span></span>
       </div>
  
       <div class="settings-category-item" onclick="openView('view-avance')">
-        <div class="cat-icon" style="background:#6b7280">🛠️</div>
+        <div class="cat-icon" style="background:#6b7280"><span data-icon="tool"></span></div>
         <div class="cat-info">
           <div class="cat-title">Avancé / Développeur</div>
           <div class="cat-sub">Logs, réinitialisation, aide</div>
         </div>
-        <span class="cat-arrow">›</span>
+        <span class="cat-arrow"><span data-icon="chevron-right"></span></span>
       </div>
  
       <div class="settings-category-item" onclick="openView('view-experience')">
-        <div class="cat-icon" style="background:#a855f7">✨</div>
+        <div class="cat-icon" style="background:#a855f7"><span data-icon="sparkles"></span></div>
         <div class="cat-info">
           <div class="cat-title">Dynamisme & Confort</div>
           <div class="cat-sub">Animations, bulles, heures calmes, vocaux</div>
         </div>
-        <span class="cat-arrow">›</span>
+        <span class="cat-arrow"><span data-icon="chevron-right"></span></span>
       </div>
  
       <div class="settings-category-item" id="admin-entry" style="display:none" onclick="window.location.href='admin.html'">
-        <div class="cat-icon" style="background:#eab308">👑</div>
+        <div class="cat-icon" style="background:#eab308"><span data-icon="crown"></span></div>
         <div class="cat-info">
           <div class="cat-title">Administration</div>
           <div class="cat-sub">Utilisateurs, annonces, modération</div>
         </div>
-        <span class="cat-arrow">›</span>
+        <span class="cat-arrow"><span data-icon="chevron-right"></span></span>
       </div>
  
       <div class="settings-category-item" onclick="openView('view-accessibilite')">
-        <div class="cat-icon" style="background:#0ea5e9">♿</div>
+        <div class="cat-icon" style="background:#0ea5e9"><span data-icon="accessibility"></span></div>
         <div class="cat-info">
           <div class="cat-title">Accessibilité</div>
           <div class="cat-sub">Contraste élevé, texte en gras</div>
         </div>
-        <span class="cat-arrow">›</span>
+        <span class="cat-arrow"><span data-icon="chevron-right"></span></span>
       </div>
  
       <div class="settings-category-item" onclick="inviteFriend()">
-        <div class="cat-icon" style="background:#ec4899">📤</div>
+        <div class="cat-icon" style="background:#ec4899"><span data-icon="share"></span></div>
         <div class="cat-info">
           <div class="cat-title">Inviter un ami</div>
           <div class="cat-sub">Partager le lien de l'application</div>
         </div>
-        <span class="cat-arrow">›</span>
+        <span class="cat-arrow"><span data-icon="chevron-right"></span></span>
       </div>
  
     </div>
  
     <div style="padding:16px">
-      <button class="settings-btn danger" onclick="logout()">🚪 Se déconnecter</button>
+      <button class="settings-btn danger" onclick="logout()"><span data-icon="logout"></span> Se déconnecter</button>
     </div>
  
   </div><!-- /view-main -->
@@ -154,12 +154,12 @@
   <!-- ===== VUE COMPTE & PROFIL ===== -->
   <div id="view-compte" class="settings-subview" style="display:none">
     <div class="settings-header">
-      <button class="back-btn" onclick="closeView()">←</button>
+      <button class="back-btn" onclick="closeView()"><span data-icon="arrow-left"></span></button>
       <span>Compte & Profil</span>
     </div>
     <div class="settings-sections">
       <div class="settings-section">
-        <div class="section-title">👤 Profil</div>
+        <div class="section-title"><span data-icon="user"></span> Profil</div>
         <div class="settings-item">
           <label>Nom d'utilisateur</label>
           <input type="text" id="new-username" placeholder="Nouveau nom..." />
@@ -172,19 +172,19 @@
           <label>Photo de profil</label>
           <input type="file" id="avatar-file" accept="image/*" />
         </div>
-        <button class="settings-btn" onclick="saveProfile()">💾 Sauvegarder le profil</button>
+        <button class="settings-btn" onclick="saveProfile()"><span data-icon="save"></span> Sauvegarder le profil</button>
       </div>
       <div class="settings-section">
-        <div class="section-title">🔒 Sécurité</div>
+        <div class="section-title"><span data-icon="lock"></span> Sécurité</div>
         <div class="settings-item">
           <label>Nouveau mot de passe</label>
           <input type="password" id="new-password" placeholder="Nouveau mot de passe..." />
         </div>
-        <button class="settings-btn" onclick="changePassword()">🔑 Changer le mot de passe</button>
-        <button class="settings-btn" onclick="sendVerificationEmail()">📧 Vérification email (2FA)</button>
-        <button class="settings-btn" onclick="inviteFriend()">📤 Inviter un ami</button>
-        <button class="settings-btn" onclick="exportAccountInfo()">📄 Exporter les infos de mon compte</button>
-        <button class="settings-btn danger" onclick="deleteAccount()">🗑️ Supprimer mon compte</button>
+        <button class="settings-btn" onclick="changePassword()"><span data-icon="key"></span> Changer le mot de passe</button>
+        <button class="settings-btn" onclick="sendVerificationEmail()"><span data-icon="mail"></span> Vérification email (2FA)</button>
+        <button class="settings-btn" onclick="inviteFriend()"><span data-icon="share"></span> Inviter un ami</button>
+        <button class="settings-btn" onclick="exportAccountInfo()"><span data-icon="file"></span> Exporter les infos de mon compte</button>
+        <button class="settings-btn danger" onclick="deleteAccount()"><span data-icon="trash"></span> Supprimer mon compte</button>
       </div>
     </div>
   </div>
@@ -193,14 +193,14 @@
   <!-- ===== VUE CONFIDENTIALITÉ ===== -->
   <div id="view-confidentialite" class="settings-subview" style="display:none">
     <div class="settings-header">
-      <button class="back-btn" onclick="closeView()">←</button>
+      <button class="back-btn" onclick="closeView()"><span data-icon="arrow-left"></span></button>
       <span>Confidentialité & Sécurité</span>
     </div>
     <div class="settings-sections">
       <div class="settings-section">
-        <div class="section-title">👁️ Visibilité</div>
+        <div class="section-title"><span data-icon="eye"></span> Visibilité</div>
         <div class="settings-item toggle-item">
-          <span>Accusés de lecture (✓✓)</span>
+          <span>Accusés de lecture (<span data-icon="check-double"></span>)</span>
           <label class="toggle">
             <input type="checkbox" id="read-receipts-toggle" checked onchange="toggleReadReceipts()" />
             <span class="slider"></span>
@@ -232,7 +232,7 @@
         </div>
       </div>
       <div class="settings-section">
-        <div class="section-title">⏱️ Auto-suppression</div>
+        <div class="section-title"><span data-icon="timer"></span> Auto-suppression</div>
         <div class="settings-item">
           <label>Délai par défaut pour les nouveaux messages</label>
           <select class="settings-select" id="auto-delete-select" onchange="saveAutoDeleteSetting()">
@@ -244,14 +244,14 @@
         </div>
       </div>
       <div class="settings-section">
-        <div class="section-title">🔒 Verrouillage de l'application</div>
+        <div class="section-title"><span data-icon="lock"></span> Verrouillage de l'application</div>
         <p id="lock-status" style="font-size:13px;color:#8696a0">Désactivé</p>
-        <button class="settings-btn" onclick="setupAppLock()">🔒 Définir un code PIN</button>
-        <button class="settings-btn danger" onclick="disableAppLock()">🔓 Désactiver le verrouillage</button>
+        <button class="settings-btn" onclick="setupAppLock()"><span data-icon="lock"></span> Définir un code PIN</button>
+        <button class="settings-btn danger" onclick="disableAppLock()"><span data-icon="unlock"></span> Désactiver le verrouillage</button>
         <p style="font-size:12px;color:#8696a0;line-height:1.5">Verrou local : il masque l'application à l'ouverture, sur cet appareil. Il ne chiffre pas tes données.</p>
       </div>
       <div class="settings-section">
-        <div class="section-title">🚫 Utilisateurs bloqués</div>
+        <div class="section-title"><span data-icon="ban"></span> Utilisateurs bloqués</div>
         <div id="blocked-list"></div>
       </div>
     </div>
@@ -261,12 +261,12 @@
   <!-- ===== VUE NOTIFICATIONS ===== -->
   <div id="view-notifications" class="settings-subview" style="display:none">
     <div class="settings-header">
-      <button class="back-btn" onclick="closeView()">←</button>
+      <button class="back-btn" onclick="closeView()"><span data-icon="arrow-left"></span></button>
       <span>Notifications & Sons</span>
     </div>
     <div class="settings-sections">
       <div class="settings-section">
-        <div class="section-title">🔔 Alertes</div>
+        <div class="section-title"><span data-icon="bell"></span> Alertes</div>
         <div class="settings-item toggle-item">
           <span>Alertes activées</span>
           <label class="toggle">
@@ -276,7 +276,7 @@
         </div>
       </div>
       <div class="settings-section">
-        <div class="section-title">🎵 Tonalité des messages</div>
+        <div class="section-title"><span data-icon="music"></span> Tonalité des messages</div>
         <div class="settings-item">
           <label>Tonalité</label>
           <select class="settings-select" id="notif-tone-select" onchange="saveNotifTone()">
@@ -287,7 +287,7 @@
             <option value="none">Aucune</option>
           </select>
         </div>
-        <button class="settings-btn" onclick="testNotifTone()">🔊 Écouter la tonalité</button>
+        <button class="settings-btn" onclick="testNotifTone()"><span data-icon="volume"></span> Écouter la tonalité</button>
         <div class="settings-item toggle-item">
           <span>Vibration à la réception</span>
           <label class="toggle">
@@ -297,7 +297,7 @@
         </div>
       </div>
       <div class="settings-section">
-        <div class="section-title">🔊 Sons</div>
+        <div class="section-title"><span data-icon="volume"></span> Sons</div>
         <div class="settings-item toggle-item">
           <span>Sons activés</span>
           <label class="toggle">
@@ -313,12 +313,12 @@
   <!-- ===== VUE APPARENCE ===== -->
   <div id="view-apparence" class="settings-subview" style="display:none">
     <div class="settings-header">
-      <button class="back-btn" onclick="closeView()">←</button>
+      <button class="back-btn" onclick="closeView()"><span data-icon="arrow-left"></span></button>
       <span>Discussion & Apparence</span>
     </div>
     <div class="settings-sections">
       <div class="settings-section">
-        <div class="section-title">🌗 Thème</div>
+        <div class="section-title"><span data-icon="contrast"></span> Thème</div>
         <div class="settings-item">
           <label>Mode</label>
           <select class="settings-select" id="theme-mode-select" onchange="saveThemeMode()">
@@ -336,7 +336,7 @@
         </div>
       </div>
       <div class="settings-section">
-        <div class="section-title">🎨 Couleur d'accent</div>
+        <div class="section-title"><span data-icon="palette"></span> Couleur d'accent</div>
         <div class="accent-color-grid" id="accent-color-grid">
           <button class="accent-swatch" data-accent="#00a884" onclick="selectAccentColor('#00a884')" style="background:#00a884"></button>
           <button class="accent-swatch" data-accent="#1e88e5" onclick="selectAccentColor('#1e88e5')" style="background:#1e88e5"></button>
@@ -347,7 +347,7 @@
         </div>
       </div>
       <div class="settings-section">
-        <div class="section-title">🔤 Taille du texte</div>
+        <div class="section-title"><span data-icon="type"></span> Taille du texte</div>
         <div class="settings-slider-row">
           <span style="font-size:12px">A</span>
           <input type="range" id="font-size-slider" min="12" max="20" step="1" oninput="liveUpdateFontSize(this.value)" onchange="saveFontSize(this.value)" />
@@ -356,7 +356,7 @@
         <p style="text-align:center;font-size:13px;color:#8696a0" id="font-size-value">14px</p>
       </div>
       <div class="settings-section">
-        <div class="section-title">⌨️ Comportement d'envoi</div>
+        <div class="section-title"><span data-icon="keyboard"></span> Comportement d'envoi</div>
         <div class="settings-item toggle-item">
           <span>Entrée envoie le message</span>
           <label class="toggle">
@@ -373,14 +373,14 @@
         </div>
       </div>
       <div class="settings-section">
-        <div class="section-title">🖼️ Fond d'écran des discussions</div>
+        <div class="section-title"><span data-icon="image"></span> Fond d'écran des discussions</div>
         <div class="wallpaper-grid" id="wallpaper-grid">
           <button class="wallpaper-swatch" data-wallpaper="default" onclick="selectWallpaper('default')" style="background:#efeae2"></button>
           <button class="wallpaper-swatch" data-wallpaper="dark-solid" onclick="selectWallpaper('dark-solid')" style="background:#0b141a"></button>
           <button class="wallpaper-swatch" data-wallpaper="teal" onclick="selectWallpaper('teal')" style="background:#004d40"></button>
           <button class="wallpaper-swatch" data-wallpaper="navy" onclick="selectWallpaper('navy')" style="background:#16213e"></button>
           <button class="wallpaper-swatch" data-wallpaper="warm" onclick="selectWallpaper('warm')" style="background:#3e2723"></button>
-          <button class="wallpaper-swatch custom-upload" onclick="document.getElementById('wallpaper-file').click()">📷</button>
+          <button class="wallpaper-swatch custom-upload" onclick="document.getElementById('wallpaper-file').click()"><span data-icon="camera"></span></button>
         </div>
         <input type="file" id="wallpaper-file" accept="image/*" style="display:none" onchange="uploadWallpaper(event)" />
       </div>
@@ -391,12 +391,12 @@
   <!-- ===== VUE DONNÉES & STOCKAGE ===== -->
   <div id="view-donnees" class="settings-subview" style="display:none">
     <div class="settings-header">
-      <button class="back-btn" onclick="closeView()">←</button>
+      <button class="back-btn" onclick="closeView()"><span data-icon="arrow-left"></span></button>
       <span>Données, Stockage & Réseau</span>
     </div>
     <div class="settings-sections">
       <div class="settings-section">
-        <div class="section-title">🖼️ Qualité d'envoi des photos</div>
+        <div class="section-title"><span data-icon="image"></span> Qualité d'envoi des photos</div>
         <div class="settings-item">
           <select class="settings-select" id="upload-quality-select" onchange="saveUploadQuality()">
             <option value="saver">Économiseur de données</option>
@@ -407,7 +407,7 @@
         <p style="font-size:12px;color:#8696a0;line-height:1.5">Les photos sont réduites avant l'envoi (discussions, statuts, photo de profil).</p>
       </div>
       <div class="settings-section">
-        <div class="section-title">🔋 Économie d'énergie</div>
+        <div class="section-title"><span data-icon="battery"></span> Économie d'énergie</div>
         <div class="settings-item toggle-item">
           <span>Réduire les animations</span>
           <label class="toggle">
@@ -417,12 +417,12 @@
         </div>
       </div>
       <div class="settings-section">
-        <div class="section-title">🗑️ Gestion du stockage</div>
+        <div class="section-title"><span data-icon="trash"></span> Gestion du stockage</div>
         <div id="storage-info" style="font-size:13px;color:#8696a0;margin-bottom:12px">Calcul en cours...</div>
-        <button class="settings-btn" onclick="clearAppCache()">🗑️ Vider le cache</button>
+        <button class="settings-btn" onclick="clearAppCache()"><span data-icon="trash"></span> Vider le cache</button>
       </div>
       <div class="settings-section">
-        <div class="section-title">🌐 Langue</div>
+        <div class="section-title"><span data-icon="globe"></span> Langue</div>
         <p style="font-size:13px;color:#8696a0">Français (seule langue disponible)</p>
       </div>
     </div>
@@ -432,22 +432,22 @@
   <!-- ===== VUE FONCTIONNALITÉS AVANCÉES ===== -->
   <div id="view-fonctionnalites" class="settings-subview" style="display:none">
     <div class="settings-header">
-      <button class="back-btn" onclick="closeView()">←</button>
+      <button class="back-btn" onclick="closeView()"><span data-icon="arrow-left"></span></button>
       <span>Fonctionnalités avancées</span>
     </div>
     <div class="settings-sections">
  
       <div class="settings-section">
-        <div class="section-title">📋 Listes & Groupes</div>
+        <div class="section-title"><span data-icon="clipboard"></span> Listes & Groupes</div>
         <label style="font-size:13px;color:#8696a0">Favoris</label>
         <div id="favorites-list"></div>
         <label style="font-size:13px;color:#8696a0;margin-top:10px">Groupes</label>
         <div id="groups-list"></div>
-        <button class="settings-btn" style="margin-top:8px" onclick="openGroupCreator()">➕ Créer un groupe</button>
+        <button class="settings-btn" style="margin-top:8px" onclick="openGroupCreator()"><span data-icon="plus"></span> Créer un groupe</button>
       </div>
  
       <div class="settings-section">
-        <div class="section-title">🗄️ Historique des discussions</div>
+        <div class="section-title"><span data-icon="archive"></span> Historique des discussions</div>
         <div class="settings-item toggle-item">
           <span>Garder les discussions archivées</span>
           <label class="toggle">
@@ -455,21 +455,21 @@
             <span class="slider"></span>
           </label>
         </div>
-        <button class="settings-btn" onclick="archiveAllChats()">🗄️ Archiver toutes les discussions</button>
-        <button class="settings-btn danger" onclick="clearAllChats()">🗑️ Vider toutes les discussions</button>
+        <button class="settings-btn" onclick="archiveAllChats()"><span data-icon="archive"></span> Archiver toutes les discussions</button>
+        <button class="settings-btn danger" onclick="clearAllChats()"><span data-icon="trash"></span> Vider toutes les discussions</button>
       </div>
  
       <div class="settings-section">
-        <div class="section-title">📁 Dossiers de discussion</div>
+        <div class="section-title"><span data-icon="folder"></span> Dossiers de discussion</div>
         <div id="chat-folders-list"></div>
         <div style="display:flex;gap:8px;margin-top:8px">
           <input type="text" id="new-folder-name" placeholder="Nom du dossier..." style="flex:1;margin-bottom:0" />
-          <button class="settings-btn" style="width:auto;padding:10px 16px" onclick="createChatFolder()">➕</button>
+          <button class="settings-btn" style="width:auto;padding:10px 16px" onclick="createChatFolder()"><span data-icon="plus"></span></button>
         </div>
       </div>
  
       <div class="settings-section">
-        <div class="section-title">🗂️ Épinglées / Archivées</div>
+        <div class="section-title"><span data-icon="archive"></span> Épinglées / Archivées</div>
         <label style="font-size:13px;color:#8696a0">Épinglées</label>
         <div id="pinned-list"></div>
         <label style="font-size:13px;color:#8696a0;margin-top:10px">Archivées</label>
@@ -477,7 +477,7 @@
       </div>
  
       <div class="settings-section">
-        <div class="section-title">😊 Message d'accueil</div>
+        <div class="section-title"><span data-icon="smile"></span> Message d'accueil</div>
         <div class="settings-item toggle-item">
           <span>Activer</span>
           <label class="toggle">
@@ -486,11 +486,11 @@
           </label>
         </div>
         <textarea id="greeting-text" rows="2" placeholder="Ton message d'accueil..." style="width:100%;padding:10px 14px;border-radius:8px;border:none;background:#f0f2f5;font-size:14px;font-family:inherit;margin-top:4px"></textarea>
-        <button class="settings-btn" onclick="saveGreetingMsg()">💾 Enregistrer</button>
+        <button class="settings-btn" onclick="saveGreetingMsg()"><span data-icon="save"></span> Enregistrer</button>
       </div>
  
       <div class="settings-section">
-        <div class="section-title">🌙 Message d'absence</div>
+        <div class="section-title"><span data-icon="moon"></span> Message d'absence</div>
         <div class="settings-item toggle-item">
           <span>Activer le mode absent</span>
           <label class="toggle">
@@ -499,15 +499,15 @@
           </label>
         </div>
         <textarea id="away-text" rows="2" placeholder="Ton message d'absence..." style="width:100%;padding:10px 14px;border-radius:8px;border:none;background:#f0f2f5;font-size:14px;font-family:inherit;margin-top:4px"></textarea>
-        <button class="settings-btn" onclick="saveAwayMsg()">💾 Enregistrer</button>
+        <button class="settings-btn" onclick="saveAwayMsg()"><span data-icon="save"></span> Enregistrer</button>
       </div>
  
       <div class="settings-section">
-        <div class="section-title">⚡ Réponses rapides</div>
+        <div class="section-title"><span data-icon="zap"></span> Réponses rapides</div>
         <div id="quick-replies-list"></div>
         <div style="display:flex;gap:8px;margin-top:8px">
           <input type="text" id="new-quick-reply" placeholder="Nouvelle réponse..." style="flex:1;margin-bottom:0" />
-          <button class="settings-btn" style="width:auto;padding:10px 16px" onclick="addQuickReply()">➕</button>
+          <button class="settings-btn" style="width:auto;padding:10px 16px" onclick="addQuickReply()"><span data-icon="plus"></span></button>
         </div>
       </div>
  
@@ -518,13 +518,13 @@
   <!-- ===== VUE DYNAMISME & CONFORT ===== -->
   <div id="view-experience" class="settings-subview" style="display:none">
     <div class="settings-header">
-      <button class="back-btn" onclick="closeView()">←</button>
+      <button class="back-btn" onclick="closeView()"><span data-icon="arrow-left"></span></button>
       <span>Dynamisme & Confort</span>
     </div>
     <div class="settings-sections">
  
       <div class="settings-section">
-        <div class="section-title">✨ Dynamisme</div>
+        <div class="section-title"><span data-icon="sparkles"></span> Dynamisme</div>
         <div class="settings-item">
           <label>Fluidité de l'interface</label>
           <select class="settings-select" id="dynamism-select" onchange="savePref('dynamism', this.value)">
@@ -544,7 +544,7 @@
       </div>
  
       <div class="settings-section">
-        <div class="section-title">💬 Bulles et texte</div>
+        <div class="section-title"><span data-icon="chat"></span> Bulles et texte</div>
         <div class="settings-item">
           <label>Arrondi des bulles</label>
           <div class="settings-slider-row">
@@ -571,7 +571,7 @@
       </div>
  
       <div class="settings-section">
-        <div class="section-title">📋 Liste des discussions</div>
+        <div class="section-title"><span data-icon="clipboard"></span> Liste des discussions</div>
         <div class="settings-item toggle-item">
           <span>Masquer les pastilles de messages non lus</span>
           <label class="toggle">
@@ -589,7 +589,7 @@
       </div>
  
       <div class="settings-section">
-        <div class="section-title">🌙 Heures calmes</div>
+        <div class="section-title"><span data-icon="moon"></span> Heures calmes</div>
         <div class="settings-item toggle-item">
           <span>Pas de son ni de vibration</span>
           <label class="toggle">
@@ -608,7 +608,7 @@
       </div>
  
       <div class="settings-section">
-        <div class="section-title">🎤 Messages vocaux</div>
+        <div class="section-title"><span data-icon="mic"></span> Messages vocaux</div>
         <div class="settings-item">
           <label>Vitesse de lecture</label>
           <select class="settings-select" id="voice-speed-select" onchange="savePref('voiceSpeed', this.value)">
@@ -620,7 +620,7 @@
       </div>
  
       <div class="settings-section">
-        <div class="section-title">🔒 Verrouillage automatique</div>
+        <div class="section-title"><span data-icon="lock"></span> Verrouillage automatique</div>
         <div class="settings-item">
           <label>Reverrouiller après être resté en arrière-plan</label>
           <select class="settings-select" id="auto-lock-select" onchange="savePref('autoLockDelay', this.value)">
@@ -641,12 +641,12 @@
   <!-- ===== VUE ACCESSIBILITÉ ===== -->
   <div id="view-accessibilite" class="settings-subview" style="display:none">
     <div class="settings-header">
-      <button class="back-btn" onclick="closeView()">←</button>
+      <button class="back-btn" onclick="closeView()"><span data-icon="arrow-left"></span></button>
       <span>Accessibilité</span>
     </div>
     <div class="settings-sections">
       <div class="settings-section">
-        <div class="section-title">♿ Affichage</div>
+        <div class="section-title"><span data-icon="accessibility"></span> Affichage</div>
         <div class="settings-item toggle-item">
           <span>Contraste élevé</span>
           <label class="toggle">
@@ -670,22 +670,22 @@
   <!-- ===== VUE AVANCÉ / DÉVELOPPEUR ===== -->
   <div id="view-avance" class="settings-subview" style="display:none">
     <div class="settings-header">
-      <button class="back-btn" onclick="closeView()">←</button>
+      <button class="back-btn" onclick="closeView()"><span data-icon="arrow-left"></span></button>
       <span>Avancé / Développeur</span>
     </div>
     <div class="settings-sections">
       <div class="settings-section">
-        <div class="section-title">🔑 Mon identifiant (UID)</div>
+        <div class="section-title"><span data-icon="key"></span> Mon identifiant (UID)</div>
         <p id="my-uid" style="font-size:12px;color:#8696a0;word-break:break-all;user-select:all">...</p>
-        <button class="settings-btn" onclick="copyMyUid()">📋 Copier mon identifiant</button>
+        <button class="settings-btn" onclick="copyMyUid()"><span data-icon="clipboard"></span> Copier mon identifiant</button>
       </div>
       <div class="settings-section">
-        <div class="section-title">🔄 Réinitialisation</div>
-        <button class="settings-btn" onclick="exportLogs()">📤 Exporter les logs</button>
-        <button class="settings-btn danger" onclick="resetAllSettings()">⚠️ Réinitialiser tous les paramètres</button>
+        <div class="section-title"><span data-icon="refresh"></span> Réinitialisation</div>
+        <button class="settings-btn" onclick="exportLogs()"><span data-icon="share"></span> Exporter les logs</button>
+        <button class="settings-btn danger" onclick="resetAllSettings()"><span data-icon="alert"></span> Réinitialiser tous les paramètres</button>
       </div>
       <div class="settings-section">
-        <div class="section-title">❓ À propos</div>
+        <div class="section-title"><span data-icon="help"></span> À propos</div>
         <p style="font-size:13px;color:#8696a0;line-height:1.6">
           Link Messenger v2.0.0<br>
           Développé sur Firebase + GitHub Pages<br>
@@ -698,7 +698,7 @@
   <!-- MODALE CRÉATION DE GROUPE -->
   <div class="modal-overlay" id="group-creator-overlay" style="display:none">
     <div class="modal-box">
-      <h3>👥 Nouveau groupe</h3>
+      <h3><span data-icon="users"></span> Nouveau groupe</h3>
       <div id="group-creator-body"></div>
     </div>
   </div>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lia - Link Messenger</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/favicon.ico">
+  <meta name="theme-color" content="#03201b">
+</head>
+<body>
+<div class="settings-container">
+  <div class="settings-header">
+    <button class="back-btn" onclick="window.history.back()"><span data-icon="arrow-left"></span></button>
+    <span>Lia</span>
+  </div>
+ 
+  <div class="lia-hero">
+    <div class="lia-orb"><span data-icon="bot"></span></div>
+    <h2>Lia arrive bientôt</h2>
+    <p>Lia sera l'assistante de Link Messenger. Elle n'est pas encore disponible : rien ne se passe encore en arrière-plan.</p>
+  </div>
+ 
+  <div class="settings-sections">
+    <div class="settings-section">
+      <div class="section-title">Ce que Lia saura faire</div>
+      <div class="lia-feature"><span data-icon="chat"></span><span>Répondre à tes questions</span></div>
+      <div class="lia-feature"><span data-icon="edit"></span><span>Suggérer des réponses dans tes discussions</span></div>
+      <div class="lia-feature"><span data-icon="clipboard"></span><span>Résumer un groupe de 200 messages en quelques lignes</span></div>
+      <div class="lia-feature"><span data-icon="zap"></span><span>Agir pour toi avec NOVA-Africa : taxi, repas, jobs</span></div>
+      <div class="lia-feature"><span data-icon="globe"></span><span>Traduire entre le français et les langues locales</span></div>
+    </div>
+  </div>
+</div>
+<script type="module" src="ui.js"></script>
+<script type="module">
+  if (localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark-mode');
+</script>
+</body>
+</html>

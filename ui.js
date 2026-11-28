@@ -87,6 +87,14 @@ const ICONS = {
   'sparkles': '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/>',
   'crown': '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/>',
   'megaphone': '<path d="M3 11v3a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 8.5a5 5 0 0 1 0 7M18 6a9 9 0 0 1 0 12"/>',
+  'clock': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  'reply': '<path d="M9 7L4 12l5 5"/><path d="M4 12h9a7 7 0 0 1 7 7"/>',
+  'forward': '<path d="M15 7l5 5-5 5"/><path d="M20 12h-9a7 7 0 0 0-7 7"/>',
+  'copy': '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/>',
+  'bookmark': '<path d="M6 4h12v17l-6-4-6 4V4z"/>',
+  'sticker': '<path d="M20 12a8 8 0 1 1-8-8h1l7 7v1z"/><path d="M13 4v4a3 3 0 0 0 3 3h4"/><path d="M9 11h.01M7.5 15a5 5 0 0 0 5 2" stroke-width="2"/>',
+  'qr': '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 14h2.5v2.5H14zM19 14v.01M14 19.5h6.5M17.5 17v3"/>',
+  'backspace': '<path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7 6-7z"/><path d="M13 10l4 4M17 10l-4 4"/>',
   'wallet': '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.5h2"/>'
 };
  
@@ -103,7 +111,7 @@ const EMOJI_MAP = {
   '➕': 'plus', '✕': 'x', '←': 'arrow-left', '›': 'chevron-right', '▾': 'chevron-down', '👁': 'eye',
   '🙈': 'eye-off', '🤖': 'bot', '📤': 'share', '🔗': 'link', '⚠': 'alert', '🔄': 'refresh', '🛠': 'tool',
   '🔤': 'type', '🌗': 'contrast', '⌨': 'keyboard', '⏱': 'timer', '⏹': 'stop', '♿': 'accessibility',
-  '📳': 'vibrate', '🎵': 'music', 'ℹ': 'info', '✨': 'sparkles', '👑': 'crown', '📢': 'megaphone', '💳': 'wallet'
+  '📳': 'vibrate', '🎵': 'music', 'ℹ': 'info', '✨': 'sparkles', '👑': 'crown', '📢': 'megaphone', '💳': 'wallet', '🕐': 'clock', '⌫': 'backspace', '↩': 'reply', '↪': 'forward'
 };
  
 const SVG_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">';
@@ -160,7 +168,7 @@ function scan(root) {
  
   const filled = root.matches && root.matches('[data-icon]:empty') ? [root] : [];
   root.querySelectorAll && root.querySelectorAll('[data-icon]:empty').forEach(e => filled.push(e));
-  filled.forEach(e => { e.innerHTML = iconHtml(e.dataset.icon); e.classList.add('svg-icon'); });
+  filled.forEach(e => { const n = iconEl(e.dataset.icon); if (n) e.replaceWith(n); });
  
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
@@ -356,7 +364,7 @@ function showLockScreen() {
   box.id = 'lm-lock';
   box.innerHTML = '<span class="svg-icon lock-ico">' + SVG_OPEN + ICONS.lock + '</svg></span>' +
     '<h2>Link Messenger est verrouillé</h2><div class="dots"><i></i><i></i><i></i><i></i></div><div class="err"></div>' +
-    '<div class="pad">' + [1,2,3,4,5,6,7,8,9,'',0,'<'].map(k => k === '' ? '<span></span>' : '<button data-k="' + k + '">' + (k === '<' ? '⌫' : k) + '</button>').join('') + '</div>';
+    '<div class="pad">' + [1,2,3,4,5,6,7,8,9,'',0,'<'].map(k => k === '' ? '<span></span>' : '<button data-k="' + k + '">' + (k === '<' ? '<span class="svg-icon" style="width:26px;height:26px">' + SVG_OPEN + ICONS.backspace + '</svg></span>' : k) + '</button>').join('') + '</div>';
   document.body.appendChild(box);
  
   let entered = '';
@@ -413,6 +421,11 @@ function boot() {
   window.LM_applyA11y();
   window.LM_applyPrefs();
   startIcons();
+  if (!/call\.html$/.test(location.pathname)) {
+    import('./presence.js').catch(() => {});
+    import('./webbanner.js').catch(() => {});
+  }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (window.AppLock.isEnabled() && sessionStorage.getItem('appUnlocked') !== 'true') showLockScreen();
 }
  

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Outils - Link Messenger</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/favicon.ico">
+  <meta name="theme-color" content="#03201b">
+</head>
+<body>
+<div class="app">
+ 
+  <div class="header header-whatsapp">
+    <div class="header-left"><span class="app-name">Outils</span></div>
+  </div>
+ 
+  <div class="conversations tools-body">
+ 
+    <div class="tools-title">Mon espace</div>
+    <div class="tools-grid">
+      <button class="tool-card" onclick="openSaved()">
+        <span class="tool-ico" style="background:#0ea5e9"><span data-icon="bookmark"></span></span>
+        <b>Messages enregistrés</b><small>Tes notes personnelles</small>
+      </button>
+      <button class="tool-card" onclick="openQr()">
+        <span class="tool-ico" style="background:#8b5cf6"><span data-icon="qr"></span></span>
+        <b>Mon code QR</b><small>Pour qu'on t'ajoute</small>
+      </button>
+      <button class="tool-card" onclick="openBroadcast()">
+        <span class="tool-ico" style="background:#f59e0b"><span data-icon="megaphone"></span></span>
+        <b>Diffusion</b><small>Un message à plusieurs</small>
+      </button>
+      <button class="tool-card" onclick="void 0">
+        <span class="tool-ico" style="background:#16a34a"><span data-icon="wallet"></span></span>
+        <b>Link Pay</b><small id="tool-wallet">Solde de test : 0 F</small>
+      </button>
+    </div>
+ 
+    <div class="tools-title">Organiser</div>
+    <div class="tools-grid">
+      <button class="tool-card" onclick="goSettings('view-fonctionnalites')">
+        <span class="tool-ico" style="background:#f43f5e"><span data-icon="star"></span></span>
+        <b>Favoris et listes</b><small>Groupes, dossiers</small>
+      </button>
+      <button class="tool-card" onclick="goSettings('view-fonctionnalites')">
+        <span class="tool-ico" style="background:#64748b"><span data-icon="archive"></span></span>
+        <b>Archivées</b><small>Discussions rangées</small>
+      </button>
+      <button class="tool-card" onclick="goSettings('view-fonctionnalites')">
+        <span class="tool-ico" style="background:#eab308"><span data-icon="zap"></span></span>
+        <b>Réponses rapides</b><small>Messages fréquents</small>
+      </button>
+      <button class="tool-card" onclick="goSettings('view-experience')">
+        <span class="tool-ico" style="background:#a855f7"><span data-icon="sparkles"></span></span>
+        <b>Dynamisme et confort</b><small>Animations, bulles</small>
+      </button>
+    </div>
+ 
+    <div class="tools-title">Aller plus loin</div>
+    <div class="tools-grid">
+      <button class="tool-card" onclick="window.location.href='ai.html'">
+        <span class="tool-ico" style="background:#14b8a6"><span data-icon="bot"></span></span>
+        <b>Lia</b><small>Bientôt disponible</small>
+      </button>
+      <button class="tool-card" onclick="inviteFriend()">
+        <span class="tool-ico" style="background:#ec4899"><span data-icon="share"></span></span>
+        <b>Inviter un ami</b><small>Partager Link</small>
+      </button>
+    </div>
+ 
+    <div class="settings-section tool-economy">
+      <div class="settings-item toggle-item">
+        <span><b>Mode économie de données</b><br><small style="color:#8696a0">Photos plus légères, animations réduites</small></span>
+        <label class="toggle">
+          <input type="checkbox" id="economy-toggle" onchange="toggleEconomy()" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+ 
+  </div>
+ 
+  <div id="settings-msg" class="settings-msg"></div>
+ 
+  <div class="bottom-nav">
+    <button class="nav-btn" onclick="window.location.href='home.html'"><span data-icon="chat"></span><span>Discussions</span></button>
+    <button class="nav-btn" onclick="window.location.href='calls.html'"><span data-icon="phone"></span><span>Appels</span></button>
+    <button class="nav-btn" onclick="window.location.href='status.html'"><span data-icon="status"></span><span>Statuts</span></button>
+    <button class="nav-btn active"><span data-icon="tool"></span><span>Outils</span></button>
+  </div>
+ 
+</div>
+<script type="module" src="ui.js"></script>
+<script type="module" src="tools.js"></script>
+</body>
+</html>

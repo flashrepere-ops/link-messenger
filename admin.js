@@ -141,12 +141,12 @@ window.toggleBan = async function(uid) {
     if (bannedSet.has(uid)) {
       await deleteDoc(doc(db, 'banned', uid));
       bannedSet.delete(uid);
-      toast('✅ Compte réactivé');
+      toast('Compte réactivé');
     } else {
       const reason = prompt('Motif de la suspension (facultatif) :') || '';
       await setDoc(doc(db, 'banned', uid), { by: me.uid, reason, at: serverTimestamp() });
       bannedSet.add(uid);
-      toast('🚫 Compte suspendu');
+      toast('Compte suspendu');
     }
     renderUsers();
   } catch(e) {
@@ -161,7 +161,7 @@ window.deleteUserProfile = async function(uid) {
     await deleteDoc(doc(db, 'users', uid));
     usersCache = usersCache.filter(x => x.id !== uid);
     renderUsers();
-    toast('🗑️ Profil supprimé');
+    toast('Profil supprimé');
   } catch(e) {
     toast('Suppression refusée (vérifie les règles Firestore).', true);
   }
@@ -175,7 +175,7 @@ window.publishAnnouncement = async function() {
   try {
     await addDoc(collection(db, 'announcements'), { text, by: me.uid, createdAt: serverTimestamp() });
     input.value = '';
-    toast('📢 Annonce publiée !');
+    toast('Annonce publiée !');
     loadAnnouncements();
   } catch(e) {
     toast('Publication refusée (vérifie les règles Firestore).', true);
@@ -251,7 +251,7 @@ window.deleteStatus = async function(id) {
   try {
     await deleteDoc(doc(db, 'statuses', id));
     loadStatuses();
-    toast('🗑️ Statut supprimé');
+    toast('Statut supprimé');
   } catch(e) {
     toast('Suppression refusée.', true);
   }
