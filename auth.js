@@ -4,7 +4,8 @@ import {
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   GoogleAuthProvider,
-  signInWithPopup
+  signInWithPopup,
+  onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
   doc, setDoc, getDoc, getDocs,
@@ -17,6 +18,10 @@ if (localStorage.getItem('darkMode') === 'true') {
 if (localStorage.getItem('powerSaver') === 'true') {
   document.body.classList.add('power-saver');
 }
+ 
+// Déjà connecté : on ouvre directement l'accueil (sauf pendant une inscription ou une connexion Google en cours)
+let busy = false;
+onAuthStateChanged(auth, user => { if (user && !busy) window.location.href = 'home.html'; });
  
 function setError(text, ok = false) {
   const el = document.getElementById('error-msg');
@@ -73,6 +78,7 @@ window.register = async function() {
       return;
     }
  
+    busy = true;
     const userCred = await createUserWithEmailAndPassword(auth, email, password);
     await setDoc(doc(db, 'users', userCred.user.uid), {
       uid: userCred.user.uid,
@@ -84,6 +90,7 @@ window.register = async function() {
  
     window.location.href = 'home.html';
   } catch(e) {
+    busy = false;
     setError("Erreur : " + e.message);
   }
 }
@@ -103,6 +110,7 @@ window.login = async function() {
  
 // Connexion avec Google
 window.loginWithGoogle = async function() {
+  busy = true;
   try {
     const provider = new GoogleAuthProvider();
     const result = await signInWithPopup(auth, provider);
@@ -127,6 +135,7 @@ window.loginWithGoogle = async function() {
  
     window.location.href = 'home.html';
   } catch(e) {
+    busy = false;
     if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
     if (e.code === 'auth/operation-not-allowed') {
       setError("Connexion Google non activée dans Firebase.");

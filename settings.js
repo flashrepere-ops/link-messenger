@@ -1,5 +1,5 @@
 import { auth, db } from './firebase-config.js';
-import { onAuthStateChanged, signOut, updatePassword, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { onAuthStateChanged, signOut, updatePassword, deleteUser, reauthenticateWithCredential, EmailAuthProvider, GoogleAuthProvider, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { watchWallet, formatFCFA } from './wallet.js';
  
@@ -35,6 +35,7 @@ onAuthStateChanged(auth, async (user) => {
   loadSettings();
   checkAdminAccess();
   startWalletWatch();
+  if (window.location.hash.indexOf('#view-') === 0) window.openView(window.location.hash.slice(1));
 });
  
 function loadProfile() {
@@ -88,7 +89,7 @@ window.saveProfile = async function() {
         await updateDoc(doc(db, 'users', currentUser.uid), {
           username, status, avatar: avatarUrl
         });
-        showMsg('✅ Profil mis à jour !');
+        showMsg('Profil mis à jour !');
         document.getElementById('profile-name').textContent = username;
         document.getElementById('profile-status').textContent = status;
         const avatar = document.getElementById('profile-avatar');
@@ -101,7 +102,7 @@ window.saveProfile = async function() {
       await updateDoc(doc(db, 'users', currentUser.uid), {
         username, status
       });
-      showMsg('✅ Profil mis à jour !');
+      showMsg('Profil mis à jour !');
       document.getElementById('profile-name').textContent = username;
       document.getElementById('profile-status').textContent = status;
     }
@@ -110,29 +111,58 @@ window.saveProfile = async function() {
   }
 }
  
+// Les actions sensibles demandent une connexion récente : on confirme l'identité avant d'agir.
+async function confirmIdentity() {
+  const providers = currentUser.providerData.map(p => p.providerId);
+  if (providers.includes('password')) {
+    const pass = prompt('Pour continuer, entre ton mot de passe actuel :');
+    if (pass === null) return false;
+    await reauthenticateWithCredential(currentUser, EmailAuthProvider.credential(currentUser.email, pass));
+    return true;
+  }
+  await reauthenticateWithPopup(currentUser, new GoogleAuthProvider());
+  return true;
+}
+ 
+function authErrorText(e) {
+  const c = e && e.code;
+  if (c === 'auth/wrong-password' || c === 'auth/invalid-credential') return 'Mot de passe incorrect.';
+  if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return 'Confirmation annulée.';
+  if (c === 'auth/too-many-requests') return 'Trop de tentatives. Réessaie dans quelques minutes.';
+  return 'Action impossible : ' + (e && e.message ? e.message : 'erreur inconnue');
+}
+ 
 window.changePassword = async function() {
   const newPass = document.getElementById('new-password').value;
   if (!newPass || newPass.length < 6) {
     showMsg('Le mot de passe doit avoir 6 caractères minimum !', true);
     return;
   }
+  if (!currentUser.providerData.some(p => p.providerId === 'password')) {
+    showMsg('Ce compte se connecte avec Google : il n\'a pas de mot de passe Link.', true);
+    return;
+  }
   try {
+    if (!(await confirmIdentity())) return;
     await updatePassword(currentUser, newPass);
-    showMsg('✅ Mot de passe changé !');
+    showMsg('Mot de passe changé !');
     document.getElementById('new-password').value = '';
   } catch(e) {
-    showMsg('Erreur : reconnecte-toi et réessaie !', true);
+    showMsg(authErrorText(e), true);
   }
 }
  
 window.deleteAccount = async function() {
   if (!confirm('Supprimer définitivement ton compte ? Cette action est irréversible !')) return;
   try {
+    // 1. on confirme l'identité d'abord : si elle échoue, rien n'a été supprimé
+    if (!(await confirmIdentity())) return;
+    // 2. on supprime le profil tant que la session est valide, puis le compte de connexion
     await deleteDoc(doc(db, 'users', currentUser.uid));
     await deleteUser(currentUser);
     window.location.href = 'index.html';
   } catch(e) {
-    showMsg('Erreur : reconnecte-toi et réessaie !', true);
+    showMsg(authErrorText(e), true);
   }
 }
  
@@ -149,7 +179,7 @@ window.toggleTheme = function() {
 window.toggleSound = function() {
   const sound = document.getElementById('sound-toggle').checked;
   localStorage.setItem('sound', sound);
-  showMsg(sound ? '🔊 Sons activés' : '🔇 Sons désactivés');
+  showMsg(sound ? 'Sons activés' : 'Sons désactivés');
 }
  
 window.selectWallpaper = function(name) {
@@ -158,7 +188,7 @@ window.selectWallpaper = function(name) {
   document.querySelectorAll('.wallpaper-swatch[data-wallpaper]').forEach(btn => {
     btn.classList.toggle('selected', btn.dataset.wallpaper === name);
   });
-  showMsg('🖼️ Fond d\'écran mis à jour !');
+  showMsg('Fond d\'écran mis à jour !');
 }
  
 window.uploadWallpaper = function(event) {
@@ -171,7 +201,7 @@ window.uploadWallpaper = function(event) {
     document.querySelectorAll('.wallpaper-swatch[data-wallpaper]').forEach(btn => {
       btn.classList.remove('selected');
     });
-    showMsg('🖼️ Fond d\'écran personnalisé appliqué !');
+    showMsg('Fond d\'écran personnalisé appliqué !');
   };
   reader.readAsDataURL(file);
 }
@@ -179,7 +209,7 @@ window.uploadWallpaper = function(event) {
 window.toggleNotif = function() {
   const notif = document.getElementById('notif-toggle').checked;
   localStorage.setItem('notif', notif);
-  showMsg(notif ? '🔔 Alertes activées' : '🔕 Alertes désactivées');
+  showMsg(notif ? 'Alertes activées' : 'Alertes désactivées');
 }
  
 // ============ MESSAGE D'ACCUEIL / ABSENCE ============
@@ -192,7 +222,7 @@ window.saveGreetingMsg = async function() {
       greetingMsg: { enabled, text }
     });
     currentUserData.greetingMsg = { enabled, text };
-    showMsg('✅ Message d\'accueil enregistré !');
+    showMsg('Message d\'accueil enregistré !');
   } catch(e) {
     showMsg('Erreur : ' + e.message, true);
   }
@@ -206,7 +236,7 @@ window.saveAwayMsg = async function() {
       awayMsg: { enabled, text }
     });
     currentUserData.awayMsg = { enabled, text };
-    showMsg(enabled ? '🌙 Mode absent activé !' : '✅ Mode absent désactivé !');
+    showMsg(enabled ? 'Mode absent activé !' : 'Mode absent désactivé !');
   } catch(e) {
     showMsg('Erreur : ' + e.message, true);
   }
@@ -254,7 +284,7 @@ window.addQuickReply = function() {
   saveQuickReplies(list);
   input.value = '';
   loadQuickRepliesList();
-  showMsg('⚡ Réponse rapide ajoutée !');
+  showMsg('Réponse rapide ajoutée !');
 }
  
 window.removeQuickReply = function(index) {
@@ -290,7 +320,7 @@ async function loadFavorites() {
       const u = snap.data();
       html += `
         <div class="qr-row">
-          <span>⭐ ${u.username || 'Utilisateur'}</span>
+          <span>${window.icon('star')} ${u.username || 'Utilisateur'}</span>
           <button onclick="removeFavorite('${uid}')">🗑️</button>
         </div>
       `;
@@ -369,7 +399,7 @@ window.createGroup = async function() {
       createdAt: serverTimestamp()
     });
     closeGroupCreator();
-    showMsg('👥 Groupe créé !');
+    showMsg('Groupe créé !');
     loadGroups();
   } catch(e) {
     console.error(e);
@@ -392,7 +422,7 @@ async function loadGroups() {
       const g = d.data();
       html += `
         <div class="qr-row" style="cursor:pointer" onclick="openGroup('${d.id}', '${(g.name || '').replace(/'/g, "\\'")}')">
-          <span>👥 ${g.name} (${g.members.length})</span>
+          <span>${window.icon('users')} ${g.name} (${g.members.length})</span>
         </div>
       `;
     });
@@ -433,7 +463,7 @@ async function loadBlockedUsers() {
       const u = snap.data();
       html += `
         <div class="qr-row">
-          <span>🚫 ${u.username || 'Utilisateur'}</span>
+          <span>${window.icon('ban')} ${u.username || 'Utilisateur'}</span>
           <button onclick="unblockUser('${uid}')">Débloquer</button>
         </div>
       `;
@@ -446,13 +476,13 @@ window.unblockUser = function(uid) {
   const list = getBlockedUsers().filter(id => id !== uid);
   localStorage.setItem('blockedUsers', JSON.stringify(list));
   loadBlockedUsers();
-  showMsg('✅ Utilisateur débloqué !');
+  showMsg('Utilisateur débloqué !');
 }
  
 window.toggleReadReceipts = function() {
   const enabled = document.getElementById('read-receipts-toggle').checked;
   localStorage.setItem('readReceipts', enabled);
-  showMsg(enabled ? '✓✓ Accusés de lecture activés' : '✓✓ Accusés de lecture désactivés');
+  showMsg(enabled ? 'Accusés de lecture activés' : 'Accusés de lecture désactivés');
 }
  
 // ============ DOSSIERS D'ÉCHANGES : ÉPINGLÉS / ARCHIVÉS ============
@@ -478,7 +508,7 @@ async function loadPinnedList() {
     try {
       const snap = await getDoc(doc(db, 'users', uid));
       if (!snap.exists()) continue;
-      html += `<div class="qr-row"><span>📌 ${snap.data().username || 'Utilisateur'}</span><button onclick="unpinConv('${uid}')">Retirer</button></div>`;
+      html += `<div class="qr-row"><span>${window.icon('pin')} ${snap.data().username || 'Utilisateur'}</span><button onclick="unpinConv('${uid}')">Retirer</button></div>`;
     } catch(e) { console.error(e); }
   }
   container.innerHTML = html || `<p style="font-size:13px;color:#8696a0">Aucune discussion épinglée.</p>`;
@@ -497,7 +527,7 @@ async function loadArchivedList() {
     try {
       const snap = await getDoc(doc(db, 'users', uid));
       if (!snap.exists()) continue;
-      html += `<div class="qr-row"><span>🗄️ ${snap.data().username || 'Utilisateur'}</span><button onclick="unarchiveConv('${uid}')">Restaurer</button></div>`;
+      html += `<div class="qr-row"><span>${window.icon('archive')} ${snap.data().username || 'Utilisateur'}</span><button onclick="unarchiveConv('${uid}')">Restaurer</button></div>`;
     } catch(e) { console.error(e); }
   }
   container.innerHTML = html || `<p style="font-size:13px;color:#8696a0">Aucune discussion archivée.</p>`;
@@ -513,7 +543,7 @@ window.unarchiveConv = function(uid) {
   const list = getArchived().filter(id => id !== uid);
   localStorage.setItem('archivedConvs', JSON.stringify(list));
   loadArchivedList();
-  showMsg('✅ Discussion restaurée !');
+  showMsg('Discussion restaurée !');
 }
  
 // ============ NAVIGATION ENTRE VUES ============
@@ -606,7 +636,7 @@ window.clearAppCache = function() {
   keepsake.forEach(k => { if (localStorage.getItem(k)) saved[k] = localStorage.getItem(k); });
   localStorage.clear();
   Object.entries(saved).forEach(([k, v]) => localStorage.setItem(k, v));
-  showMsg('🗑️ Cache vidé !');
+  showMsg('Cache vidé !');
   estimateStorageUsage();
 }
  
@@ -624,7 +654,7 @@ window.exportLogs = function() {
   a.href = URL.createObjectURL(blob);
   a.download = 'link-messenger-logs.json';
   a.click();
-  showMsg('📤 Logs exportés !');
+  showMsg('Logs exportés !');
 }
  
 window.resetAllSettings = function() {
@@ -634,7 +664,7 @@ window.resetAllSettings = function() {
   keep.forEach(k => { if (localStorage.getItem(k)) saved[k] = localStorage.getItem(k); });
   localStorage.clear();
   Object.entries(saved).forEach(([k, v]) => localStorage.setItem(k, v));
-  showMsg('✅ Paramètres réinitialisés !');
+  showMsg('Paramètres réinitialisés !');
   setTimeout(() => window.location.reload(), 1000);
 }
  
@@ -645,7 +675,8 @@ window.saveLastSeenSetting = async function() {
   try {
     await updateDoc(doc(db, 'users', currentUser.uid), { lastSeenPrivacy: value });
     currentUserData.lastSeenPrivacy = value;
-    showMsg('✅ Préférence enregistrée !');
+    localStorage.setItem('lastSeenPrivacy', value);
+    showMsg('Préférence enregistrée !');
   } catch(e) { showMsg('Erreur : ' + e.message, true); }
 }
  
@@ -654,7 +685,7 @@ window.saveProfileVisibility = async function() {
   try {
     await updateDoc(doc(db, 'users', currentUser.uid), { profileVisibility: value });
     currentUserData.profileVisibility = value;
-    showMsg('✅ Préférence enregistrée !');
+    showMsg('Préférence enregistrée !');
   } catch(e) { showMsg('Erreur : ' + e.message, true); }
 }
  
@@ -663,21 +694,21 @@ window.saveGroupAddSetting = async function() {
   try {
     await updateDoc(doc(db, 'users', currentUser.uid), { groupAddPrivacy: value });
     currentUserData.groupAddPrivacy = value;
-    showMsg('✅ Préférence enregistrée !');
+    showMsg('Préférence enregistrée !');
   } catch(e) { showMsg('Erreur : ' + e.message, true); }
 }
  
 window.saveAutoDeleteSetting = function() {
   const value = document.getElementById('auto-delete-select').value;
   localStorage.setItem('autoDeleteTimer', value);
-  showMsg(value === 'off' ? '✅ Auto-suppression désactivée' : '⏱️ Auto-suppression activée');
+  showMsg(value === 'off' ? 'Auto-suppression désactivée' : '⏱️ Auto-suppression activée');
 }
  
 window.sendVerificationEmail = async function() {
   try {
     const { sendEmailVerification } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
     await sendEmailVerification(currentUser);
-    showMsg('📧 Email de vérification envoyé !');
+    showMsg('Email de vérification envoyé !');
   } catch(e) {
     showMsg('Erreur : ' + e.message, true);
   }
@@ -701,7 +732,7 @@ window.saveThemeMode = function() {
     document.body.classList.remove('dark-mode');
   }
   document.getElementById('dark-mode-toggle').checked = document.body.classList.contains('dark-mode');
-  showMsg('🎨 Thème mis à jour !');
+  showMsg('Thème mis à jour !');
 }
  
 function applyAccentColor(color) {
@@ -714,7 +745,7 @@ window.selectAccentColor = function(color) {
   document.querySelectorAll('.accent-swatch').forEach(btn => {
     btn.classList.toggle('selected', btn.dataset.accent === color);
   });
-  showMsg('🎨 Couleur d\'accent mise à jour !');
+  showMsg('Couleur d\'accent mise à jour !');
 }
  
 function applyFontSize(size) {
@@ -728,7 +759,7 @@ window.liveUpdateFontSize = function(size) {
  
 window.saveFontSize = function(size) {
   localStorage.setItem('fontSize', size);
-  showMsg('🔤 Taille du texte enregistrée !');
+  showMsg('Taille du texte enregistrée !');
 }
  
 window.toggleEnterSends = function() {
@@ -740,7 +771,7 @@ window.toggleEnterSends = function() {
 window.toggleGiantEmoji = function() {
   const enabled = document.getElementById('giant-emoji-toggle').checked;
   localStorage.setItem('giantEmoji', enabled);
-  showMsg(enabled ? '😀 Émojis géants activés' : '😀 Émojis géants désactivés');
+  showMsg(enabled ? 'Émojis géants activés' : 'Émojis géants désactivés');
 }
  
 // ============ DOSSIERS DE DISCUSSION ============
@@ -759,7 +790,7 @@ function loadChatFolders() {
   }
   container.innerHTML = folders.map((f, i) => `
     <div class="folder-row">
-      <span>📁 ${f}</span>
+      <span>${window.icon('folder')} ${f}</span>
       <button onclick="removeChatFolder(${i})" style="background:none;border:none;cursor:pointer">🗑️</button>
     </div>
   `).join('');
@@ -774,7 +805,7 @@ window.createChatFolder = function() {
   localStorage.setItem('chatFolders', JSON.stringify(folders));
   input.value = '';
   loadChatFolders();
-  showMsg('📁 Dossier créé !');
+  showMsg('Dossier créé !');
 }
  
 window.removeChatFolder = function(index) {
@@ -790,7 +821,7 @@ window.togglePowerSaver = function() {
   const enabled = document.getElementById('power-saver-toggle').checked;
   localStorage.setItem('powerSaver', enabled);
   document.body.classList.toggle('power-saver', enabled);
-  showMsg(enabled ? '🔋 Économie d\'énergie activée' : '✅ Économie d\'énergie désactivée');
+  showMsg(enabled ? 'Économie d\'énergie activée' : 'Économie d\'énergie désactivée');
 }
  
 window.logout = async function() {
@@ -840,7 +871,7 @@ window.inviteFriend = async function() {
       return;
     }
     await navigator.clipboard.writeText(text + ' ' + url);
-    showMsg('🔗 Lien d\'invitation copié !');
+    showMsg('Lien d\'invitation copié !');
   } catch(e) { /* partage annulé */ }
 }
  
@@ -851,7 +882,7 @@ window.exportAccountInfo = function() {
   data.email = currentUser.email;
   data.exportedAt = new Date().toISOString();
   downloadFile('link-messenger-infos-compte.json', JSON.stringify(data, null, 2), 'application/json');
-  showMsg('📤 Infos du compte exportées !');
+  showMsg('Infos du compte exportées !');
 }
  
 // ---- Verrouillage par code PIN ----
@@ -868,7 +899,7 @@ window.setupAppLock = async function() {
   if (again !== pin) { showMsg('Les deux codes sont différents.', true); return; }
   await window.AppLock.setPin(pin);
   refreshLockStatus();
-  showMsg('🔒 Verrouillage activé !');
+  showMsg('Verrouillage activé !');
 }
  
 window.disableAppLock = async function() {
@@ -877,7 +908,7 @@ window.disableAppLock = async function() {
   if (pin === null) return;
   const ok = await window.AppLock.disable(pin);
   refreshLockStatus();
-  showMsg(ok ? '🔓 Verrouillage désactivé !' : 'Code incorrect.', !ok);
+  showMsg(ok ? 'Verrouillage désactivé !' : 'Code incorrect.', !ok);
 }
  
 // ---- Notifications : tonalité + vibration ----
@@ -885,7 +916,7 @@ window.saveNotifTone = function() {
   const tone = document.getElementById('notif-tone-select').value;
   localStorage.setItem('notifTone', tone);
   if (tone !== 'none') window.LM_playTone(tone);
-  showMsg('🎵 Tonalité enregistrée !');
+  showMsg('Tonalité enregistrée !');
 }
  
 window.testNotifTone = function() {
@@ -898,13 +929,13 @@ window.toggleVibrate = function() {
   const on = document.getElementById('vibrate-toggle').checked;
   localStorage.setItem('vibrate', on);
   if (on && navigator.vibrate) navigator.vibrate(200);
-  showMsg(on ? '📳 Vibration activée' : 'Vibration désactivée');
+  showMsg(on ? 'Vibration activée' : 'Vibration désactivée');
 }
  
 // ---- Qualité d'envoi des photos ----
 window.saveUploadQuality = function() {
   localStorage.setItem('uploadQuality', document.getElementById('upload-quality-select').value);
-  showMsg('🖼️ Qualité d\'envoi enregistrée !');
+  showMsg('Qualité d\'envoi enregistrée !');
 }
  
 // ---- Historique des discussions ----
@@ -916,7 +947,7 @@ async function getMyConversations() {
 window.toggleKeepArchived = function() {
   const on = document.getElementById('keep-archived-toggle').checked;
   localStorage.setItem('keepArchived', on);
-  showMsg(on ? '🗄️ Les discussions archivées le restent' : 'Une discussion archivée réapparaît à chaque nouveau message');
+  showMsg(on ? 'Les discussions archivées le restent' : 'Une discussion archivée réapparaît à chaque nouveau message');
 }
  
 window.archiveAllChats = async function() {
@@ -927,7 +958,7 @@ window.archiveAllChats = async function() {
     convs.forEach(c => { if (c.other && !list.includes(c.other)) list.push(c.other); });
     localStorage.setItem('archivedConvs', JSON.stringify(list));
     loadArchivedList();
-    showMsg('🗄️ Toutes les discussions sont archivées !');
+    showMsg('Toutes les discussions sont archivées !');
   } catch(e) {
     showMsg('Erreur : ' + e.message, true);
   }
@@ -939,7 +970,7 @@ window.clearAllChats = async function() {
     const convs = await getMyConversations();
     const now = String(Date.now());
     convs.forEach(c => localStorage.setItem('clearedAt_' + c.id, now));
-    showMsg('🗑️ Toutes les discussions ont été vidées !');
+    showMsg('Toutes les discussions ont été vidées !');
   } catch(e) {
     showMsg('Erreur : ' + e.message, true);
   }
@@ -962,7 +993,7 @@ window.toggleA11yBold = function() {
 window.savePref = function(key, value) {
   localStorage.setItem(key, value);
   window.LM_applyPrefs();
-  showMsg('✅ Réglage enregistré !');
+  showMsg('Réglage enregistré !');
 }
  
 window.liveBubbleRadius = function(value) {
@@ -1003,7 +1034,7 @@ async function checkAdminAccess() {
 window.copyMyUid = async function() {
   try {
     await navigator.clipboard.writeText(currentUser.uid);
-    showMsg('📋 Identifiant copié !');
+    showMsg('Identifiant copié !');
   } catch(e) {
     showMsg('Copie impossible : sélectionne et copie le texte.', true);
   }

@@ -118,6 +118,12 @@ function loadStatuses() {
     }).join('');
  
     window.__statusGroups = items;
+    if (!window.__hashHandled) {
+      window.__hashHandled = true;
+      const h = window.location.hash;
+      if (h.indexOf('#u=') === 0) { window.openStatusViewerFor(decodeURIComponent(h.slice(3))); }
+      if (h) window.history.replaceState(null, '', window.location.pathname);
+    }
   }, (err) => {
     console.error(err);
     const denied = err && err.code === 'permission-denied';
@@ -206,6 +212,7 @@ window.openStatusViewerFor = function(uid) {
   const group = (window.__statusGroups || []).find(g => g.uid === uid);
   if (!group) return;
   viewedStatuses = group.statuses;
+  localStorage.setItem('seenStatusAt_' + uid, String(Date.now()));
   viewerIndex = 0;
  
   const avatarSlot = document.getElementById('viewer-avatar');
@@ -254,4 +261,9 @@ function renderCurrentStatus() {
 window.closeStatusViewer = function(event) {
   if (event && event.target.id !== 'status-viewer-overlay') return;
   document.getElementById('status-viewer-overlay').style.display = 'none';
+}
+ 
+if (window.location.hash === '#new') {
+  window.openStatusComposer();
+  window.history.replaceState(null, '', window.location.pathname);
 }
