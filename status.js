@@ -1,31 +1,31 @@
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { collection, addDoc, query, where, onSnapshot, doc, getDoc, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
- 
+
 if (localStorage.getItem('darkMode') === 'true') {
   document.body.classList.add('dark-mode');
 }
 if (localStorage.getItem('powerSaver') === 'true') {
   document.body.classList.add('power-saver');
 }
- 
+
 // Durée de vie d'un statut en heures. Modifiable facilement ici.
 const STATUS_LIFETIME_HOURS = 24;
- 
+
 let currentUser = null;
 let composerMode = 'photo';
 let pendingPhotoData = null;
 let viewedStatuses = [];
 let viewerIndex = 0;
- 
+
 const colors = ['#e53935','#8e24aa','#1e88e5','#00897b','#f4511e','#6d4c41','#00acc1','#43a047'];
- 
+
 function getColor(name) {
   let sum = 0;
   for (let c of name) sum += c.charCodeAt(0);
   return colors[sum % colors.length];
 }
- 
+
 function createAvatarHtml(user) {
   if (user.avatar) {
     return `<div class="avatar" style="background-image:url('${user.avatar}');background-size:cover;background-position:center"></div>`;
@@ -33,7 +33,7 @@ function createAvatarHtml(user) {
   const name = user.username || '?';
   return `<div class="avatar" style="background:${getColor(name)}">${name.charAt(0).toUpperCase()}</div>`;
 }
- 
+
 function timeAgo(timestamp) {
   if (!timestamp) return '';
   const date = timestamp.toDate();
@@ -43,7 +43,7 @@ function timeAgo(timestamp) {
   const diffHours = Math.floor(diffMins / 60);
   return `il y a ${diffHours} h`;
 }
- 
+
 onAuthStateChanged(auth, (user) => {
   if (!user) {
     window.location.href = 'index.html';
@@ -52,13 +52,13 @@ onAuthStateChanged(auth, (user) => {
   currentUser = user;
   loadStatuses();
 });
- 
+
 function loadStatuses() {
   const list = document.getElementById('status-list');
   const cutoff = Timestamp.fromMillis(Date.now() - STATUS_LIFETIME_HOURS * 3600 * 1000);
- 
+
   const q = query(collection(db, 'statuses'), where('createdAt', '>', cutoff));
- 
+
   onSnapshot(q, async (snap) => {
     if (snap.empty) {
       list.innerHTML = `
@@ -70,17 +70,17 @@ function loadStatuses() {
       `;
       return;
     }
- 
+
     const byUser = {};
     snap.forEach(d => {
       const data = d.data();
       if (!byUser[data.userId]) byUser[data.userId] = [];
       byUser[data.userId].push({ id: d.id, ...data });
     });
- 
+
     const userIds = Object.keys(byUser);
     const items = [];
- 
+
     for (const uid of userIds) {
       let userSnap = null;
       try { userSnap = await getDoc(doc(db, 'users', uid)); } catch(e) { continue; }
@@ -89,18 +89,18 @@ function loadStatuses() {
       const statuses = byUser[uid].sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
       items.push({ uid, userData, statuses });
     }
- 
+
     items.sort((a, b) => {
       const aLast = a.statuses[a.statuses.length - 1].createdAt?.seconds || 0;
       const bLast = b.statuses[b.statuses.length - 1].createdAt?.seconds || 0;
       return bLast - aLast;
     });
- 
+
     if (!items.length) {
       list.innerHTML = '<div style="text-align:center;padding:60px 20px;color:#8696a0"><p style="font-size:16px;margin-bottom:8px">Aucun statut</p><p style="font-size:13px">Appuie sur le bouton appareil photo pour publier le premier !</p></div>';
       return;
     }
- 
+
     list.innerHTML = items.map(item => {
       const last = item.statuses[item.statuses.length - 1];
       const isMine = item.uid === currentUser.uid;
@@ -116,7 +116,7 @@ function loadStatuses() {
         </div>
       `;
     }).join('');
- 
+
     window.__statusGroups = items;
     if (!window.__hashHandled) {
       window.__hashHandled = true;
@@ -131,14 +131,14 @@ function loadStatuses() {
       (denied ? "Permission refusée : les règles Firestore de ce projet n'autorisent pas la lecture des statuts." : 'Vérifie ta connexion et réessaie.') + '</p></div>';
   });
 }
- 
+
 // ============ COMPOSITEUR ============
- 
+
 window.openStatusComposer = function() {
   document.getElementById('status-composer-overlay').style.display = 'flex';
   setComposerMode('photo');
 }
- 
+
 window.closeStatusComposer = function() {
   document.getElementById('status-composer-overlay').style.display = 'none';
   pendingPhotoData = null;
@@ -150,7 +150,7 @@ window.closeStatusComposer = function() {
   document.getElementById('status-caption').value = '';
   document.getElementById('status-text-content').value = '';
 }
- 
+
 window.setComposerMode = function(mode) {
   composerMode = mode;
   document.getElementById('mode-tab-photo').classList.toggle('active', mode === 'photo');
@@ -158,7 +158,7 @@ window.setComposerMode = function(mode) {
   document.getElementById('composer-photo-mode').style.display = mode === 'photo' ? 'block' : 'none';
   document.getElementById('composer-text-mode').style.display = mode === 'text' ? 'block' : 'none';
 }
- 
+
 window.handleStatusPhoto = function(event) {
   const file = event.target.files[0];
   event.target.value = '';
@@ -170,7 +170,7 @@ window.handleStatusPhoto = function(event) {
   };
   reader.readAsDataURL(file);
 }
- 
+
 window.publishStatus = async function() {
   try {
     if (composerMode === 'photo') {
@@ -205,32 +205,32 @@ window.publishStatus = async function() {
     alert('Publication impossible : ' + (e && e.code === 'permission-denied' ? 'permission refusée par les règles Firestore.' : 'vérifie ta connexion.'));
   }
 }
- 
+
 // ============ VISIONNEUSE ============
- 
+
 window.openStatusViewerFor = function(uid) {
   const group = (window.__statusGroups || []).find(g => g.uid === uid);
   if (!group) return;
   viewedStatuses = group.statuses;
   localStorage.setItem('seenStatusAt_' + uid, String(Date.now()));
   viewerIndex = 0;
- 
+
   const avatarSlot = document.getElementById('viewer-avatar');
   avatarSlot.innerHTML = '';
   avatarSlot.outerHTML = `<div id="viewer-avatar">${createAvatarHtml(group.userData)}</div>`;
   document.getElementById('viewer-username').textContent = group.uid === currentUser.uid ? 'Mon statut' : (group.userData.username || 'Utilisateur');
- 
+
   document.getElementById('status-viewer-overlay').style.display = 'flex';
   renderCurrentStatus();
 }
- 
+
 function renderCurrentStatus() {
   const s = viewedStatuses[viewerIndex];
   if (!s) { closeStatusViewer(); return; }
- 
+
   document.getElementById('viewer-time').textContent = timeAgo(s.createdAt);
   const content = document.getElementById('status-viewer-content');
- 
+
   if (s.type === 'photo') {
     content.innerHTML = `
       <img src="${s.image}" />
@@ -239,7 +239,7 @@ function renderCurrentStatus() {
   } else {
     content.innerHTML = `<div class="status-viewer-text-content">${s.text}</div>`;
   }
- 
+
   content.onclick = (e) => {
     e.stopPropagation();
     const rect = content.getBoundingClientRect();
@@ -257,12 +257,12 @@ function renderCurrentStatus() {
     renderCurrentStatus();
   };
 }
- 
+
 window.closeStatusViewer = function(event) {
   if (event && event.target.id !== 'status-viewer-overlay') return;
   document.getElementById('status-viewer-overlay').style.display = 'none';
 }
- 
+
 if (window.location.hash === '#new') {
   window.openStatusComposer();
   window.history.replaceState(null, '', window.location.pathname);

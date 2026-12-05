@@ -2,7 +2,7 @@ import { auth, db } from './firebase-config.js';
 import { startChatExtra, bumpConversation, getReplyTarget, clearReplyTarget } from './chat-extra.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { collection, addDoc, onSnapshot, orderBy, query, where, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
- 
+
 if (localStorage.getItem('darkMode') === 'true') {
   document.body.classList.add('dark-mode');
 }
@@ -11,53 +11,53 @@ if (localStorage.getItem('powerSaver') === 'true') {
 }
 document.documentElement.style.setProperty('--accent-color', localStorage.getItem('accentColor') || '#00a884');
 document.documentElement.style.setProperty('--msg-font-size', (localStorage.getItem('fontSize') || '14') + 'px');
- 
- 
- 
+
+
+
 // Messages éphémères : délai par défaut choisi dans Paramètres > Confidentialité
 function expiryField() {
   const t = localStorage.getItem('autoDeleteTimer');
   if (!t || t === 'off') return null;
   return new Date(Date.now() + Number(t) * 1000);
 }
- 
- 
+
+
 let currentUser = null;
 let convId = null;
 let otherUserId = null;
 let mediaRecorder = null;
 let audioChunks = [];
 let isRecording = false;
- 
+
 const params = new URLSearchParams(window.location.search);
 convId = params.get('conv');
 otherUserId = params.get('user');
 const otherName = params.get('name');
- 
+
 const colors = ['#e53935','#8e24aa','#1e88e5','#00897b','#f4511e','#6d4c41','#00acc1','#43a047'];
- 
+
 function getColor(name) {
   let sum = 0;
   for (let c of name) sum += c.charCodeAt(0);
   return colors[sum % colors.length];
 }
- 
+
 const usernameEl = document.getElementById('chat-username');
 const avatarEl = document.getElementById('chat-avatar');
- 
+
 if (otherName) {
   usernameEl.textContent = otherName;
   avatarEl.textContent = otherName.charAt(0).toUpperCase();
   avatarEl.style.background = getColor(otherName);
 }
- 
+
 function applyWallpaper() {
   const container = document.getElementById('messages-container');
   const wallpaper = localStorage.getItem('wallpaper') || 'default';
- 
+
   container.classList.remove('wallpaper-dark-solid', 'wallpaper-teal', 'wallpaper-navy', 'wallpaper-warm');
   container.style.backgroundImage = '';
- 
+
   if (wallpaper === 'custom') {
     const customData = localStorage.getItem('wallpaperCustom');
     if (customData) {
@@ -69,15 +69,15 @@ function applyWallpaper() {
     container.classList.add(`wallpaper-${wallpaper}`);
   }
 }
- 
+
 applyWallpaper();
- 
+
 function getFavoritesList() {
   try {
     return JSON.parse(localStorage.getItem('favoriteContacts')) || [];
   } catch(e) { return []; }
 }
- 
+
 function updateFavBtnState() {
   const favBtn = document.getElementById('fav-btn');
   if (!favBtn || !otherUserId) return;
@@ -85,7 +85,7 @@ function updateFavBtnState() {
   favBtn.style.opacity = isFav ? '1' : '0.5';
   favBtn.classList.toggle('fav-on', isFav);
 }
- 
+
 window.toggleFavorite = function() {
   if (!otherUserId) return;
   let list = getFavoritesList();
@@ -97,22 +97,22 @@ window.toggleFavorite = function() {
   localStorage.setItem('favoriteContacts', JSON.stringify(list));
   updateFavBtnState();
 }
- 
+
 updateFavBtnState();
- 
+
 window.toggleChatMenu = function() {
   const menu = document.getElementById('chat-mini-menu');
   menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
 }
- 
+
 function getBlockedList() {
   try { return JSON.parse(localStorage.getItem('blockedUsers')) || []; } catch(e) { return []; }
 }
- 
+
 window.isUserBlocked = function() {
   return getBlockedList().includes(otherUserId);
 }
- 
+
 window.blockCurrentUser = function() {
   if (!otherUserId) return;
   let list = getBlockedList();
@@ -126,7 +126,7 @@ window.blockCurrentUser = function() {
   document.getElementById('chat-mini-menu').style.display = 'none';
   alert(blocked ? 'Utilisateur débloqué.' : 'Utilisateur bloqué. Tu ne pourras plus lui envoyer de messages.');
 }
- 
+
 window.archiveCurrentConv = function() {
   if (!otherUserId) return;
   try {
@@ -137,7 +137,7 @@ window.archiveCurrentConv = function() {
   document.getElementById('chat-mini-menu').style.display = 'none';
   alert('Discussion archivée.');
 }
- 
+
 window.pinCurrentConv = function() {
   if (!otherUserId) return;
   try {
@@ -148,7 +148,7 @@ window.pinCurrentConv = function() {
   document.getElementById('chat-mini-menu').style.display = 'none';
   alert('Discussion épinglée.');
 }
- 
+
 async function loadOtherUserProfile() {
   if (!otherUserId || (currentUser && otherUserId === currentUser.uid)) return;
   try {
@@ -170,7 +170,7 @@ async function loadOtherUserProfile() {
     console.error(e);
   }
 }
- 
+
 onAuthStateChanged(auth, (user) => {
   if (!user) {
     window.location.href = 'index.html';
@@ -181,7 +181,7 @@ onAuthStateChanged(auth, (user) => {
   startChatExtra(user);
   markConversationAsRead();
 });
- 
+
 async function markConversationAsRead() {
   try {
     if (otherUserId === currentUser.uid) return;
@@ -193,27 +193,27 @@ async function markConversationAsRead() {
     await updateDoc(doc(db, 'conversations', convId), upd);
   } catch(e) { console.error(e); }
 }
- 
- 
+
+
 function formatTime(timestamp) {
   if (!timestamp) return '';
   const date = timestamp.toDate();
   return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 }
- 
+
 async function doSend() {
   const input = document.getElementById('message-input');
   const text = input.value.trim();
   if (!text || !currentUser) return;
- 
+
   if (window.isUserBlocked && window.isUserBlocked()) {
     alert('Tu as bloqué cet utilisateur. Débloque-le pour pouvoir lui écrire.');
     return;
   }
- 
+
   input.value = '';
   updateSendBtn('');
- 
+
   try {
     await addDoc(collection(db, 'conversations', convId, 'messages'), {
       text: text,
@@ -223,33 +223,33 @@ async function doSend() {
       expiresAt: expiryField(),
       createdAt: serverTimestamp()
     });
- 
+
     clearReplyTarget();
     await sendConvUpdate(text);
- 
+
   } catch(e) {
     console.error(e);
   }
 }
- 
+
 async function startRecording() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     mediaRecorder = new MediaRecorder(stream);
     audioChunks = [];
     isRecording = true;
- 
+
     const indicator = document.getElementById('recording-indicator');
     if (indicator) indicator.style.display = 'flex';
- 
+
     const btn = document.getElementById('send-btn');
     btn.textContent = '⏹';
     btn.style.background = '#f15c6d';
- 
+
     mediaRecorder.ondataavailable = (e) => {
       if (e.data.size > 0) audioChunks.push(e.data);
     };
- 
+
     mediaRecorder.onstop = async () => {
       const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
       const reader = new FileReader();
@@ -270,28 +270,28 @@ async function startRecording() {
       };
       reader.readAsDataURL(audioBlob);
       stream.getTracks().forEach(t => t.stop());
- 
+
       const indicator = document.getElementById('recording-indicator');
       if (indicator) indicator.style.display = 'none';
- 
+
       const btn = document.getElementById('send-btn');
       btn.textContent = '🎤';
       btn.style.background = '#075e54';
       isRecording = false;
     };
- 
+
     mediaRecorder.start();
   } catch(e) {
     alert('Impossible d\'accéder au micro !');
   }
 }
- 
+
 function stopRecording() {
   if (mediaRecorder && isRecording) {
     mediaRecorder.stop();
   }
 }
- 
+
 window.cancelRecording = function() {
   if (mediaRecorder && isRecording) {
     audioChunks = [];
@@ -304,7 +304,7 @@ window.cancelRecording = function() {
     btn.style.background = '#075e54';
   }
 }
- 
+
 // APPELS
 window.startAudioCall = function() {
   if (!currentUser || !otherUserId) return;
@@ -312,14 +312,14 @@ window.startAudioCall = function() {
   const roomName = 'call-' + ids.join('-').substring(0, 20);
   window.location.href = `call.html?user=${otherUserId}&name=${encodeURIComponent(otherName)}&type=audio&room=${roomName}`;
 }
- 
+
 window.startVideoCall = function() {
   if (!currentUser || !otherUserId) return;
   const ids = [currentUser.uid, otherUserId].sort();
   const roomName = 'call-' + ids.join('-').substring(0, 20);
   window.location.href = `call.html?user=${otherUserId}&name=${encodeURIComponent(otherName)}&type=video&room=${roomName}`;
 }
- 
+
 function updateSendBtn(value) {
   const btn = document.getElementById('send-btn');
   if (value.trim()) {
@@ -328,19 +328,19 @@ function updateSendBtn(value) {
     btn.textContent = '🎤';
   }
 }
- 
+
 const input = document.getElementById('message-input');
- 
+
 input.addEventListener('input', (e) => {
   updateSendBtn(e.target.value);
 });
- 
+
 input.addEventListener('keypress', (e) => {
   if (e.key !== 'Enter') return;
   const enterSends = localStorage.getItem('enterSends') !== 'false';
   if (enterSends) doSend();
 });
- 
+
 const sendBtn = document.getElementById('send-btn');
 sendBtn.addEventListener('click', () => {
   const text = document.getElementById('message-input').value.trim();
@@ -352,14 +352,14 @@ sendBtn.addEventListener('click', () => {
     stopRecording();
   }
 });
- 
+
 updateSendBtn('');
- 
+
 // EMOJIS
- 
- 
+
+
 // ============ EXPORTER / VIDER LA DISCUSSION ============
- 
+
 window.exportCurrentChat = async function() {
   document.getElementById('chat-mini-menu').style.display = 'none';
   try {
@@ -393,14 +393,14 @@ window.exportCurrentChat = async function() {
     alert('Impossible d\'exporter la discussion.');
   }
 }
- 
+
 window.clearCurrentChat = function() {
   document.getElementById('chat-mini-menu').style.display = 'none';
   if (!confirm('Vider cette discussion sur cet appareil ? Les messages restent chez ton contact.')) return;
   localStorage.setItem('clearedAt_' + convId, String(Date.now()));
   document.getElementById('messages-container').innerHTML = '';
 }
- 
+
 window.openCamera = function() {
   const fileInput = document.createElement('input');
   fileInput.type = 'file';
@@ -429,50 +429,50 @@ window.openCamera = function() {
   };
   fileInput.click();
 }
- 
+
 // ============ PANNEAU TROMBONE ============
- 
+
 window.toggleAttachPanel = function() {
   const panel = document.getElementById('attach-panel');
   panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
 }
- 
+
 function closeAttachPanel() {
   document.getElementById('attach-panel').style.display = 'none';
 }
- 
+
 async function sendConvUpdate(lastMessage) {
   await bumpConversation(convId, otherUserId, lastMessage);
 }
- 
+
 // ---- MODALE GÉNÉRIQUE ----
 window.closeModal = function(event) {
   if (event && event.target.id !== 'modal-overlay') return;
   document.getElementById('modal-overlay').style.display = 'none';
   document.getElementById('modal-box').innerHTML = '';
 }
- 
+
 function openModal(html) {
   document.getElementById('modal-box').innerHTML = html;
   document.getElementById('modal-overlay').style.display = 'flex';
 }
- 
+
 // ---- 1. DOCUMENT ----
 window.attachDocument = function() {
   closeAttachPanel();
   document.getElementById('document-file').click();
 }
- 
+
 window.handleDocumentFile = async function(event) {
   const file = event.target.files[0];
   event.target.value = '';
   if (!file || !currentUser) return;
- 
+
   if (file.size > 5 * 1024 * 1024) {
     alert('Fichier trop volumineux (max 5 Mo) !');
     return;
   }
- 
+
   const reader = new FileReader();
   reader.onload = async (ev) => {
     try {
@@ -493,18 +493,18 @@ window.handleDocumentFile = async function(event) {
   };
   reader.readAsDataURL(file);
 }
- 
+
 // ---- 2. GALERIE (multi-photos) ----
 window.attachGallery = function() {
   closeAttachPanel();
   document.getElementById('gallery-file').click();
 }
- 
+
 window.handleGalleryFiles = async function(event) {
   const files = Array.from(event.target.files);
   event.target.value = '';
   if (!files.length || !currentUser) return;
- 
+
   for (const file of files) {
     await new Promise((resolve) => {
       const reader = new FileReader();
@@ -528,7 +528,7 @@ window.handleGalleryFiles = async function(event) {
   }
   await sendConvUpdate(files.length > 1 ? `${files.length} photos` : 'Photo');
 }
- 
+
 // ---- 3. CATALOGUE ----
 window.openCatalogue = function() {
   closeAttachPanel();
@@ -543,13 +543,13 @@ window.openCatalogue = function() {
     </div>
   `);
 }
- 
+
 window.sendCatalogueItem = async function() {
   const name = document.getElementById('cat-name').value.trim();
   const price = document.getElementById('cat-price').value.trim();
   const desc = document.getElementById('cat-desc').value.trim();
   if (!name) { alert('Le nom du produit est requis !'); return; }
- 
+
   try {
     await addDoc(collection(db, 'conversations', convId, 'messages'), {
       text: '',
@@ -563,7 +563,7 @@ window.sendCatalogueItem = async function() {
     closeModal();
   } catch(e) { console.error(e); }
 }
- 
+
 // ---- 4. RÉPONSE RAPIDE ----
 const quickReplies = [
   "Merci, à bientôt !",
@@ -573,7 +573,7 @@ const quickReplies = [
   "Pouvons-nous fixer un rendez-vous ?",
   "Désolé, je suis occupé là."
 ];
- 
+
 window.openQuickReply = function() {
   closeAttachPanel();
   const items = quickReplies.map(r =>
@@ -587,7 +587,7 @@ window.openQuickReply = function() {
     </div>
   `);
 }
- 
+
 window.useQuickReply = function(text) {
   const input = document.getElementById('message-input');
   input.value = text;
@@ -595,7 +595,7 @@ window.useQuickReply = function(text) {
   closeModal();
   input.focus();
 }
- 
+
 // ---- 5. LOCALISATION ----
 window.attachLocation = function() {
   closeAttachPanel();
@@ -620,25 +620,25 @@ window.attachLocation = function() {
     alert('Impossible d\'obtenir ta position. Vérifie les autorisations !');
   });
 }
- 
+
 // ---- 6. CONTACT ----
 window.openContactPicker = async function() {
   closeAttachPanel();
   openModal(`<h3>👤 Choisir un contact</h3><p style="font-size:13px;color:#8696a0">Chargement...</p>`);
- 
+
   try {
     const convsSnap = await getDocs(query(
       collection(db, 'conversations'),
       where('participants', 'array-contains', currentUser.uid)
     ));
- 
+
     const others = [];
     for (const d of convsSnap.docs) {
       const data = d.data();
       const otherUid = data.participants.find(p => p !== currentUser.uid);
       if (otherUid && otherUid !== otherUserId) others.push(otherUid);
     }
- 
+
     if (!others.length) {
       openModal(`
         <h3>👤 Choisir un contact</h3>
@@ -647,7 +647,7 @@ window.openContactPicker = async function() {
       `);
       return;
     }
- 
+
     let html = `<h3>👤 Choisir un contact</h3>`;
     for (const uid of others) {
       const snap = await getDoc(doc(db, 'users', uid));
@@ -667,7 +667,7 @@ window.openContactPicker = async function() {
     closeModal();
   }
 }
- 
+
 window.sendContactCard = async function(uid, username) {
   try {
     await addDoc(collection(db, 'conversations', convId, 'messages'), {
@@ -682,7 +682,7 @@ window.sendContactCard = async function(uid, username) {
     closeModal();
   } catch(e) { console.error(e); }
 }
- 
+
 // ---- 7. SONDAGE ----
 window.openPollCreator = function() {
   closeAttachPanel();
@@ -698,21 +698,21 @@ window.openPollCreator = function() {
     </div>
   `);
 }
- 
+
 window.sendPoll = async function() {
   const question = document.getElementById('poll-question').value.trim();
   const opt1 = document.getElementById('poll-opt-1').value.trim();
   const opt2 = document.getElementById('poll-opt-2').value.trim();
   const opt3 = document.getElementById('poll-opt-3').value.trim();
- 
+
   if (!question || !opt1 || !opt2) {
     alert('Question + au moins 2 options requises !');
     return;
   }
- 
+
   const options = [opt1, opt2];
   if (opt3) options.push(opt3);
- 
+
   try {
     await addDoc(collection(db, 'conversations', convId, 'messages'), {
       text: '',
@@ -726,7 +726,7 @@ window.sendPoll = async function() {
     closeModal();
   } catch(e) { console.error(e); }
 }
- 
+
 window.voteOnPoll = async function(msgId, optionIndex) {
   try {
     const msgRef = doc(db, 'conversations', convId, 'messages', msgId);
@@ -738,7 +738,7 @@ window.voteOnPoll = async function(msgId, optionIndex) {
     await updateDoc(msgRef, { 'poll.votes': votes });
   } catch(e) { console.error(e); }
 }
- 
+
 // ---- 8. ÉVÉNEMENT ----
 window.openEventCreator = function() {
   closeAttachPanel();
@@ -754,18 +754,18 @@ window.openEventCreator = function() {
     </div>
   `);
 }
- 
+
 window.sendEvent = async function() {
   const title = document.getElementById('evt-title').value.trim();
   const date = document.getElementById('evt-date').value;
   const time = document.getElementById('evt-time').value;
   const location = document.getElementById('evt-location').value.trim();
- 
+
   if (!title || !date) {
     alert('Titre et date requis !');
     return;
   }
- 
+
   try {
     await addDoc(collection(db, 'conversations', convId, 'messages'), {
       text: '',

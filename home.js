@@ -3,34 +3,34 @@ import { maybeShowNovaCard } from './crosspromo.js';
 import { openGlobalSearch, closeGlobalSearch } from './search.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { collection, query, where, orderBy, limit, onSnapshot, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, increment, Timestamp, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
- 
+
 if (localStorage.getItem('darkMode') === 'true') {
   document.body.classList.add('dark-mode');
 }
 if (localStorage.getItem('powerSaver') === 'true') {
   document.body.classList.add('power-saver');
 }
- 
+
 let currentUser = null;
 let myData = null;
 const autoChecked = new Set();
 const storyUsers = new Map();
- 
+
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const deliveredMarked = new Set();
- 
+
 const colors = ['#e53935','#8e24aa','#1e88e5','#00897b','#f4511e','#6d4c41','#00acc1','#43a047'];
- 
+
 function getColor(name) {
   let sum = 0;
   for (let c of name) sum += c.charCodeAt(0);
   return colors[sum % colors.length];
 }
- 
+
 function getInitials(name) {
   return name ? name.charAt(0).toUpperCase() : '?';
 }
- 
+
 function timeAgo(timestamp) {
   if (!timestamp) return '';
   const date = timestamp.toDate();
@@ -45,7 +45,7 @@ function timeAgo(timestamp) {
   if (days < 7) return ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'][date.getDay()];
   return date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
 }
- 
+
 function createAvatar(user) {
   if (user.avatar) {
     return `<div class="avatar" style="background-image:url('${user.avatar}');background-size:cover;background-position:center"></div>`;
@@ -54,14 +54,14 @@ function createAvatar(user) {
   const initials = getInitials(user.username);
   return `<div class="avatar" style="background:${color}">${initials}</div>`;
 }
- 
+
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
     window.location.href = 'index.html';
     return;
   }
   currentUser = user;
- 
+
   // Compte suspendu par l'administrateur
   try {
     const banned = await getDoc(doc(db, 'banned', user.uid));
@@ -72,7 +72,7 @@ onAuthStateChanged(auth, async (user) => {
       return;
     }
   } catch(e) { /* règles non publiées : on continue */ }
- 
+
   const userSnap = await getDoc(doc(db, 'users', user.uid));
   if (userSnap.exists()) {
     const userData = userSnap.data();
@@ -90,29 +90,29 @@ onAuthStateChanged(auth, async (user) => {
       }
     }
   }
- 
+
   loadConversations();
   loadStories();
   handleAddParam();
 });
- 
+
 window.openSettings = function() {
   window.location.href = 'settings.html';
 }
- 
+
 window.showSearch = function() { openGlobalSearch(); }
 window.closeSearch = function() { closeGlobalSearch(); }
- 
+
 window.switchTab = function(btn, tab) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   filterConversations(tab);
 }
- 
+
 window.goToTab = function(btn, tab) {
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
- 
+
   if (tab === 'home') {
     // déjà sur home, rien à faire
   } else if (tab === 'calls') {
@@ -125,12 +125,12 @@ window.goToTab = function(btn, tab) {
     window.location.href = 'settings.html';
   }
 }
- 
+
 let allConvs = [];
- 
+
 function filterConversations(tab) {
   let filtered = allConvs;
- 
+
   if (tab === 'unread') {
     filtered = allConvs.filter(c => c.unread > 0);
   } else if (tab === 'favorites') {
@@ -138,7 +138,7 @@ function filterConversations(tab) {
     try { fav = JSON.parse(localStorage.getItem('favoriteContacts')) || []; } catch(e) {}
     filtered = allConvs.filter(c => fav.includes(c.otherUserId));
   }
- 
+
   if (filtered.length === 0) {
     const list = document.getElementById('conversations-list');
     let msg = 'Aucune conversation';
@@ -152,10 +152,10 @@ function filterConversations(tab) {
     `;
     return;
   }
- 
+
   renderConversations(filtered);
 }
- 
+
 function tickFor(c) {
   if (!c.lastSenderId || c.lastSenderId !== currentUser.uid || c.otherUserId === currentUser.uid) return '';
   const grey = n => '<span class="list-tick" style="color:#8696a0">' + window.icon(n) + '</span>';
@@ -168,7 +168,7 @@ function tickFor(c) {
   if (read) return '<span class="list-tick" style="color:#53bdeb">' + window.icon('check-double') + '</span>';
   return delivered ? grey('check-double') : grey('check');
 }
- 
+
 function renderConversations(convs) {
   const list = document.getElementById('conversations-list');
   list.innerHTML = '';
@@ -176,7 +176,7 @@ function renderConversations(convs) {
   try { pinned = JSON.parse(localStorage.getItem('pinnedConvs')) || []; } catch(e) {}
   const hidePreview = localStorage.getItem('hidePreview') === 'true';
   let i = 0;
- 
+
   for (const c of convs) {
     const isSelf = c.otherUserId === currentUser.uid;
     const name = isSelf ? 'Messages enregistrés' : (c.otherUser.username || 'Utilisateur');
@@ -199,20 +199,20 @@ function renderConversations(convs) {
     list.appendChild(item);
   }
 }
- 
- 
+
+
 window.startChat = function(otherUid, otherUsername) {
   const ids = [currentUser.uid, otherUid].sort();
   const convId = ids.join('_');
   window.location.href = `chat.html?conv=${convId}&user=${otherUid}&name=${encodeURIComponent(otherUsername)}`;
 }
- 
+
 window.openDirectory = async function() {
   const overlay = document.getElementById('directory-overlay');
   const list = document.getElementById('directory-list');
   overlay.style.display = 'flex';
   list.innerHTML = `<div class="loading"><div class="spinner"></div><p>Chargement...</p></div>`;
- 
+
   try {
     const snap = await getDocs(collection(db, 'users'));
     const users = [];
@@ -220,14 +220,14 @@ window.openDirectory = async function() {
       const u = d.data();
       if (u.uid !== currentUser.uid) users.push(u);
     });
- 
+
     if (!users.length) {
       list.innerHTML = `<p style="text-align:center;padding:24px;color:#8696a0">Aucun autre utilisateur inscrit pour le moment.</p>`;
       return;
     }
- 
+
     users.sort((a, b) => (a.username || '').localeCompare(b.username || ''));
- 
+
     list.innerHTML = users.map(u => `
       <div class="directory-item">
         ${createAvatar(u)}
@@ -243,20 +243,20 @@ window.openDirectory = async function() {
     list.innerHTML = `<p style="text-align:center;padding:24px;color:#f15c6d">Erreur de chargement.</p>`;
   }
 }
- 
+
 window.closeDirectory = function(event) {
   if (event && event.target.id !== 'directory-overlay') return;
   document.getElementById('directory-overlay').style.display = 'none';
 }
- 
+
 function loadConversations() {
   const list = document.getElementById('conversations-list');
- 
+
   const q = query(
     collection(db, 'conversations'),
     where('participants', 'array-contains', currentUser.uid)
   );
- 
+
   onSnapshot(q, async (snap) => {
     if (snap.empty) {
       allConvs = [];
@@ -265,7 +265,7 @@ function loadConversations() {
       updateHero();
       return;
     }
- 
+
     allConvs = [];
     const userPromises = new Map();
     for (const d of snap.docs) {
@@ -280,7 +280,7 @@ function loadConversations() {
       const unread = data[`unreadCount_${currentUser.uid}`] || 0;
       allConvs.push({ id: d.id, ...data, unread, otherUserId: otherUid, otherUser: userSnap.data(), pending: d.metadata.hasPendingWrites });
       if (unread > 0 && data.lastSenderId && data.lastSenderId !== currentUser.uid && otherUid !== currentUser.uid) maybeAutoReply(d.id, data, otherUid);
- 
+
       // Distribué : mon appareil a bien reçu le dernier message de l'autre
       if (data.lastSenderId && data.lastSenderId !== currentUser.uid && data.updatedAt && otherUid !== currentUser.uid) {
         const mine = data['deliveredAt_' + currentUser.uid];
@@ -291,15 +291,15 @@ function loadConversations() {
         }
       }
     }
- 
+
     let archived = [];
     let pinned = [];
     try { archived = JSON.parse(localStorage.getItem('archivedConvs')) || []; } catch(e) {}
     try { pinned = JSON.parse(localStorage.getItem('pinnedConvs')) || []; } catch(e) {}
- 
+
     const keepArchived = localStorage.getItem('keepArchived') === 'true';
     allConvs = allConvs.filter(c => !archived.includes(c.otherUserId) || (!keepArchived && c.unread > 0));
- 
+
     allConvs.sort((a, b) => {
       const aPinned = pinned.includes(a.otherUserId);
       const bPinned = pinned.includes(b.otherUserId);
@@ -307,14 +307,14 @@ function loadConversations() {
       if (!aPinned && bPinned) return 1;
       return (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0);
     });
- 
+
     window.__lmConvs = allConvs;
     renderConversations(allConvs);
     updateHero();
   });
 }
- 
- 
+
+
 // ============ ANNONCE DE L'ADMINISTRATEUR ============
 async function loadAnnouncement() {
   try {
@@ -343,8 +343,8 @@ async function loadAnnouncement() {
 }
 loadAnnouncement();
 maybeShowNovaCard();
- 
- 
+
+
 // ============ AJOUT PAR CODE QR : home.html?add=IDENTIFIANT ============
 async function handleAddParam() {
   const uid = new URLSearchParams(window.location.search).get('add');
@@ -357,14 +357,14 @@ async function handleAddParam() {
     }
   } catch(e) { /* profil introuvable */ }
 }
- 
- 
+
+
 // ============ EN-TÊTE : SALUTATION ET RÉSUMÉ ============
 function isOnline(u) {
   if (!u || !u.online || u.presenceHidden || !u.lastActive || !u.lastActive.toMillis) return false;
   return Date.now() - u.lastActive.toMillis() < 150000;
 }
- 
+
 function updateHero() {
   const el = document.getElementById('hero-sub');
   if (!el) return;
@@ -373,7 +373,7 @@ function updateHero() {
   const hello = name ? 'Bonjour ' + name : 'Bonjour';
   el.textContent = hello + ' · ' + (unread > 0 ? unread + (unread > 1 ? ' messages non lus' : ' message non lu') : 'tout est à jour');
 }
- 
+
 // ============ STATUTS RÉCENTS (rangée du haut) ============
 function loadStories() {
   const box = document.getElementById('stories');
@@ -390,12 +390,12 @@ function loadStories() {
     await Promise.all(others.filter(id => !storyUsers.has(id)).map(async id => {
       try { const u = await getDoc(doc(db, 'users', id)); if (u.exists()) storyUsers.set(id, u.data()); } catch (e) {}
     }));
- 
+
     const mine = latest.has(currentUser.uid);
     let html = '<button class="story" style="--i:0" onclick="window.location.href=\'status.html#' + (mine ? 'u=' + encodeURIComponent(currentUser.uid) : 'new') + '\'">' +
       '<span class="story-ring ' + (mine ? '' : 'mine') + '">' + createAvatar(myData || { username: 'Moi' }) +
       (mine ? '' : '<span class="story-plus">' + window.icon('plus') + '</span>') + '</span><small>Mon statut</small></button>';
- 
+
     others.forEach((id, i) => {
       const u = storyUsers.get(id);
       if (!u) return;
@@ -406,7 +406,7 @@ function loadStories() {
     box.innerHTML = html;
   }, () => { box.innerHTML = ''; });
 }
- 
+
 // ============ RÉPONSES AUTOMATIQUES ============
 // Envoyées par mon appareil, en mon nom, seulement quand Link est ouvert (aucun serveur n'est nécessaire).
 async function maybeAutoReply(convId, data, otherUid) {
@@ -432,7 +432,7 @@ async function maybeAutoReply(convId, data, otherUid) {
     }
   } catch (e) { /* tant pis : on réessaiera au prochain message */ }
 }
- 
+
 async function sendAuto(convId, otherUid, text) {
   await addDoc(collection(db, 'conversations', convId, 'messages'), { text, senderId: currentUser.uid, read: false, expiresAt: null, replyTo: null, auto: true, createdAt: serverTimestamp() });
   await setDoc(doc(db, 'conversations', convId), { participants: [currentUser.uid, otherUid], lastMessage: text, lastSenderId: currentUser.uid, updatedAt: serverTimestamp(), ['unreadCount_' + otherUid]: increment(1) }, { merge: true });
