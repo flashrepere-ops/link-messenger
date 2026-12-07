@@ -2933,3 +2933,59 @@ body.power-saver .online-dot, html.dyn-off .online-dot { animation: none; }
 .home-empty h3 { margin: 18px 0 6px; font-size: 20px; color: #fff; }
 .home-empty p { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin-bottom: 18px; }
 .home-empty button { padding: 13px 24px; border: none; border-radius: 999px; background: linear-gradient(180deg, #16c172, #0e9f5b); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 22px rgba(14,159,91,.45); }
+
+
+/* ICÔNES SVG (base) : fonctionne même si ui.js n'est pas chargé */
+.svg-icon { display: inline-flex; align-items: center; justify-content: center; width: 1.1em; height: 1.1em; vertical-align: -0.2em; line-height: 1; flex-shrink: 0; }
+.svg-icon svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.nav-btn span:first-child .svg-icon { width: 24px; height: 24px; }
+.cat-icon .svg-icon, .tool-ico .svg-icon { width: 22px; height: 22px; color: #fff; }
+.hero-btn .svg-icon { width: 21px; height: 21px; }
+
+
+/* En-tête de l'accueil : réduction au défilement */
+.home-hero, .stories, .hero-title, .hero-sub { transition: max-height .4s var(--ease-ios), opacity .3s ease, transform .4s var(--ease-ios), font-size .35s var(--ease-ios), margin .35s var(--ease-ios), padding .35s var(--ease-ios); }
+.stories { max-height: 120px; }
+.hero-sub { max-height: 30px; }
+.app.collapsed .stories { max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; transform: translateY(-18px); pointer-events: none; }
+.app.collapsed .hero-sub { max-height: 0; opacity: 0; min-height: 0; margin: 0; overflow: hidden; }
+.app.collapsed .hero-title { font-size: 22px; margin-top: 4px; letter-spacing: -.4px; }
+.app.collapsed .home-hero { padding-bottom: 4px; }
+.app.collapsed .home-hero { -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
+.home-hero { position: relative; z-index: 5; }
+html.dyn-off .home-hero, html.dyn-off .stories, html.dyn-off .hero-title, html.dyn-off .hero-sub { transition: none; }
+
+/* Compteur « en ligne » (administrateur seulement) */
+.online-pill { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #bbf7d0; background: rgba(34,197,94,.18); border: 1px solid rgba(34,197,94,.5); text-decoration: none; }
+.online-pill i { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; animation: lmPulse 2s ease-in-out infinite; }
+
+.install-steps { margin: 4px 0 14px 18px; font-size: 14px; line-height: 1.7; color: var(--text-main); }
+
+
+/* Discussions : titre du menu, sourdine */
+.sheet-title { text-align: center; font-size: 14px; font-weight: 700; color: var(--text-muted); padding: 4px 0 10px; margin-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,.12); }
+.muted-ico { color: var(--text-muted); margin-left: auto; margin-right: 6px; display: inline-flex; }
+.badge.badge-muted { background: rgba(255,255,255,.3); }
+.conv-bottom { gap: 4px; }
+
+
+/* Texte enrichi : spoiler */
+.spoiler { background: #0b141a; color: transparent; border-radius: 5px; padding: 0 3px; cursor: pointer; -webkit-user-select: none; user-select: none; transition: background .25s ease, color .25s ease; }
+.spoiler.revealed { background: rgba(255,255,255,.14); color: inherit; }
+.msg-text b { font-weight: 800; } .msg-text s { opacity: .8; }
+
+/* Statut : barre d'actions */
+.status-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 18px; padding: 14px 18px 22px; color: #fff; background: linear-gradient(0deg, rgba(0,0,0,.65), transparent); z-index: 3; }
+.status-bar span { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.status-bar button { margin-left: auto; background: rgba(255,255,255,.16); border: none; color: #fff; border-radius: 999px; padding: 9px 14px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px; }
+.status-bar .status-like { margin-left: 0; margin-right: auto; }
+.status-bar .status-like.on { background: rgba(251,191,36,.35); color: #fde68a; }
+.status-bar .status-like.on svg { fill: #fbbf24; }
+.status-viewer-caption { bottom: 84px; }
+
+
+/* Choix d'avatar */
+.avatar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+.avatar-choice { aspect-ratio: 1; padding: 3px; border-radius: 50%; border: 2px solid transparent; background: rgba(255,255,255,.08); cursor: pointer; }
+.avatar-choice:active, .avatar-choice:focus { border-color: var(--accent-color); }
+.avatar-choice svg { width: 100%; height: 100%; display: block; }

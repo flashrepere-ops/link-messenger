@@ -1,6 +1,6 @@
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { collection, addDoc, query, where, onSnapshot, doc, getDoc, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { collection, addDoc, query, where, onSnapshot, doc, getDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 if (localStorage.getItem('darkMode') === 'true') {
   document.body.classList.add('dark-mode');
@@ -17,6 +17,8 @@ let composerMode = 'photo';
 let pendingPhotoData = null;
 let viewedStatuses = [];
 let viewerIndex = 0;
+
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const colors = ['#e53935','#8e24aa','#1e88e5','#00897b','#f4511e','#6d4c41','#00acc1','#43a047'];
 
@@ -233,14 +235,17 @@ function renderCurrentStatus() {
 
   if (s.type === 'photo') {
     content.innerHTML = `
-      <img src="${s.image}" />
-      ${s.caption ? `<div class="status-viewer-caption">${s.caption}</div>` : ''}
+      <img src="${/^data:image\//.test(s.image) ? s.image : ''}" />
+      ${s.caption ? `<div class="status-viewer-caption">${esc(s.caption)}</div>` : ''}
     `;
   } else {
-    content.innerHTML = `<div class="status-viewer-text-content">${s.text}</div>`;
+    content.innerHTML = `<div class="status-viewer-text-content">${esc(s.text)}</div>`;
   }
 
+  decorateStatus(s, content);
+
   content.onclick = (e) => {
+    if (e.target.closest('.status-bar')) return;
     e.stopPropagation();
     const rect = content.getBoundingClientRect();
     const tapX = e.clientX - rect.left;
@@ -266,4 +271,44 @@ window.closeStatusViewer = function(event) {
 if (window.location.hash === '#new') {
   window.openStatusComposer();
   window.history.replaceState(null, '', window.location.pathname);
+}
+
+
+// ============ STATUT : VUS, J'AIME, SUPPRESSION ============
+function decorateStatus(s, content) {
+  const me = currentUser.uid;
+  const mine = s.userId === me;
+  const bar = document.createElement('div');
+  bar.className = 'status-bar';
+  const ic = window.icon;
+
+  if (mine) {
+    const views = (s.viewers || []).filter(v => v !== me).length;
+    const likes = (s.likes || []).length;
+    bar.innerHTML = '<span>' + ic('eye') + ' ' + views + '</span><span>' + ic('star') + ' ' + likes + '</span>';
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.innerHTML = ic('trash');
+    del.setAttribute('aria-label', 'Supprimer ce statut');
+    del.onclick = async () => {
+      if (!confirm('Supprimer ce statut ?')) return;
+      try { await deleteDoc(doc(db, 'statuses', s.id)); window.closeStatusViewer(); } catch (e) { alert('Suppression impossible.'); }
+    };
+    bar.appendChild(del);
+  } else {
+    // enregistre la vue une seule fois
+    if (!(s.viewers || []).includes(me)) updateDoc(doc(db, 'statuses', s.id), { viewers: arrayUnion(me) }).catch(() => {});
+    const liked = (s.likes || []).includes(me);
+    const like = document.createElement('button');
+    like.type = 'button';
+    like.className = 'status-like' + (liked ? ' on' : '');
+    like.innerHTML = ic('star') + '<span>J\'aime' + ((s.likes || []).length ? ' · ' + s.likes.length : '') + '</span>';
+    like.onclick = async () => {
+      const now = !like.classList.contains('on');
+      like.classList.toggle('on', now);
+      try { await updateDoc(doc(db, 'statuses', s.id), { likes: now ? arrayUnion(me) : arrayRemove(me) }); } catch (e) { like.classList.toggle('on', !now); }
+    };
+    bar.appendChild(like);
+  }
+  content.appendChild(bar);
 }

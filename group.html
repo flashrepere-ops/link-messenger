@@ -11,22 +11,22 @@
   <meta name="theme-color" content="#008069">
 </head>
 <body>
- 
+
 <div class="chat-container">
- 
+
   <!-- HEADER -->
   <div class="chat-header">
-    <button class="back-btn" onclick="window.history.back()"><span data-icon="arrow-left"></span></button>
-    <div class="chat-avatar-header" id="group-avatar"><span data-icon="users"></span></div>
+    <button class="back-btn" onclick="window.history.back()"><span class="svg-icon" data-icon="arrow-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span></button>
+    <div class="chat-avatar-header" id="group-avatar"><span class="svg-icon" data-icon="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.2A5.5 5.5 0 0 1 21.5 20"/></svg></span></div>
     <div class="chat-header-info">
       <div class="chat-username" id="group-name">...</div>
       <div class="chat-status" id="group-members-label">membres</div>
     </div>
   </div>
- 
+
   <!-- MESSAGES -->
   <div class="messages-container" id="messages-container"></div>
- 
+
   <!-- BARRE D'INPUT -->
   <div class="message-input-area">
     <input
@@ -34,11 +34,11 @@
       id="message-input"
       placeholder="Message"
     />
-    <button class="send-btn" id="send-btn"><span data-icon="send"></span></button>
+    <button class="send-btn" id="send-btn"><span class="svg-icon" data-icon="send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg></span></button>
   </div>
- 
+
 </div>
- 
+
 <script type="module" src="ui.js"></script>
 <script type="module" src="group.js"></script>
 </body>

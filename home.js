@@ -1,6 +1,7 @@
 import { auth, db } from './firebase-config.js';
 import { maybeShowNovaCard } from './crosspromo.js';
 import { openGlobalSearch, closeGlobalSearch } from './search.js';
+import { checkAdmin } from './admin-check.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { collection, query, where, orderBy, limit, onSnapshot, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, increment, Timestamp, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -13,6 +14,9 @@ if (localStorage.getItem('powerSaver') === 'true') {
 
 let currentUser = null;
 let myData = null;
+let rawConvs = [];
+let rawGroups = [];
+let currentTab = 'all';
 const autoChecked = new Set();
 const storyUsers = new Map();
 
@@ -93,6 +97,9 @@ onAuthStateChanged(auth, async (user) => {
 
   loadConversations();
   loadStories();
+  loadGroupsList();
+  setupCollapse();
+  initAdminPill();
   handleAddParam();
 });
 
@@ -129,31 +136,25 @@ window.goToTab = function(btn, tab) {
 let allConvs = [];
 
 function filterConversations(tab) {
+  currentTab = tab;
   let filtered = allConvs;
+  if (tab === 'unread') filtered = allConvs.filter(c => !c.isGroup && c.unread > 0);
+  else if (tab === 'favorites') { const fav = readList('favoriteContacts'); filtered = allConvs.filter(c => !c.isGroup && fav.includes(c.otherUserId)); }
+  else if (tab === 'groups') filtered = allConvs.filter(c => c.isGroup);
 
-  if (tab === 'unread') {
-    filtered = allConvs.filter(c => c.unread > 0);
-  } else if (tab === 'favorites') {
-    let fav = [];
-    try { fav = JSON.parse(localStorage.getItem('favoriteContacts')) || []; } catch(e) {}
-    filtered = allConvs.filter(c => fav.includes(c.otherUserId));
-  }
-
+  const list = document.getElementById('conversations-list');
   if (filtered.length === 0) {
-    const list = document.getElementById('conversations-list');
-    let msg = 'Aucune conversation';
-    if (tab === 'unread') msg = 'Aucun message non lu';
-    if (tab === 'favorites') msg = 'Aucun favori';
-    list.innerHTML = `
-      <div style="text-align:center;padding:40px;color:#8696a0">
-        <div style="font-size:48px;margin-bottom:16px">💬</div>
-        <p style="font-size:16px">${msg}</p>
-      </div>
-    `;
+    if (tab === 'all') { renderWelcome(); return; }
+    const msg = { unread: 'Aucun message non lu', favorites: 'Aucun favori', groups: 'Aucun groupe pour le moment' }[tab] || 'Aucune conversation';
+    list.innerHTML = '<div class="home-empty"><p>' + msg + '</p></div>';
     return;
   }
-
   renderConversations(filtered);
+}
+
+function renderWelcome() {
+  const list = document.getElementById('conversations-list');
+  list.innerHTML = '<div class="home-empty"><img src="icons/icon-192.png" alt="" onerror="this.onerror=null;this.src=\'icon-192.png\'" /><h3>Bienvenue sur Link</h3><p>Tu n\'as pas encore de discussion. Trouve un ami et envoie-lui ton premier message.</p><button onclick="openDirectory()">Trouver des personnes</button></div>';
 }
 
 function tickFor(c) {
@@ -172,30 +173,47 @@ function tickFor(c) {
 function renderConversations(convs) {
   const list = document.getElementById('conversations-list');
   list.innerHTML = '';
-  let pinned = [];
-  try { pinned = JSON.parse(localStorage.getItem('pinnedConvs')) || []; } catch(e) {}
+  const pinned = readList('pinnedConvs');
+  const pinnedGroups = readList('pinnedGroups');
+  const muted = readList('mutedConvs');
+  const locked = readList('lockedConvs');
   const hidePreview = localStorage.getItem('hidePreview') === 'true';
   let i = 0;
 
   for (const c of convs) {
-    const isSelf = c.otherUserId === currentUser.uid;
-    const name = isSelf ? 'Messages enregistrés' : (c.otherUser.username || 'Utilisateur');
     const item = document.createElement('div');
     item.className = 'conv-item';
     item.style.setProperty('--i', Math.min(i++, 10));
-    const unreadCount = c.unread || 0;
-    const isPinned = pinned.includes(c.otherUserId);
-    const avatar = isSelf
-      ? '<div class="avatar" style="background:var(--accent-color)">' + window.icon('bookmark') + '</div>'
-      : createAvatar(c.otherUser);
-    const preview = hidePreview ? 'Message' : (c.lastMessage || 'Démarrer la discussion');
-    if (unreadCount > 0 && !isSelf) item.classList.add('has-unread');
-    item.innerHTML = '<div class="avatar-wrap">' + avatar + (!isSelf && isOnline(c.otherUser) ? '<span class="online-dot"></span>' : '') + '</div>' +
-      '<div class="conv-info"><div class="conv-top"><span class="conv-name">' + (isPinned ? window.icon('pin') + ' ' : '') + esc(name) + '</span>' +
-      '<span class="conv-time">' + timeAgo(c.updatedAt) + '</span></div>' +
-      '<div class="conv-bottom"><span class="conv-last-msg">' + tickFor(c) + esc(preview) + '</span>' +
-      (unreadCount > 0 && !isSelf ? '<span class="badge">' + unreadCount + '</span>' : '') + '</div></div>';
-    item.onclick = () => window.startChat(c.otherUser.uid, name);
+
+    if (c.isGroup) {
+      const isPinned = pinnedGroups.includes(c.id);
+      const preview = hidePreview ? 'Message' : (c.lastMessage ? (c.lastSenderName ? c.lastSenderName + ' : ' : '') + c.lastMessage : c.members + ' membres');
+      item.innerHTML = '<div class="avatar-wrap"><div class="avatar" style="background:' + getColor(c.name) + '">' + window.icon('users') + '</div></div>' +
+        '<div class="conv-info"><div class="conv-top"><span class="conv-name">' + (isPinned ? window.icon('pin') + ' ' : '') + esc(c.name) + '</span>' +
+        '<span class="conv-time">' + timeAgo(c.updatedAt) + '</span></div>' +
+        '<div class="conv-bottom"><span class="conv-last-msg">' + esc(preview) + '</span></div></div>';
+      item.onclick = () => { window.location.href = 'group.html?id=' + encodeURIComponent(c.id) + '&name=' + encodeURIComponent(c.name); };
+    } else {
+      const isSelf = c.otherUserId === currentUser.uid;
+      const isLocked = locked.includes(c.otherUserId);
+      const isMuted = muted.includes(c.otherUserId);
+      const name = isSelf ? 'Messages enregistrés' : (c.otherUser.username || 'Utilisateur');
+      const unreadCount = c.unread || 0;
+      const isPinned = pinned.includes(c.otherUserId);
+      const avatar = isSelf
+        ? '<div class="avatar" style="background:var(--accent-color)">' + window.icon('bookmark') + '</div>'
+        : isLocked ? '<div class="avatar" style="background:#334155">' + window.icon('lock') + '</div>' : createAvatar(c.otherUser);
+      const preview = isLocked ? 'Discussion verrouillée' : (hidePreview ? 'Message' : (c.lastMessage || 'Démarrer la discussion'));
+      if (unreadCount > 0 && !isSelf) item.classList.add('has-unread');
+      item.innerHTML = '<div class="avatar-wrap">' + avatar + (!isSelf && !isLocked && isOnline(c.otherUser) ? '<span class="online-dot"></span>' : '') + '</div>' +
+        '<div class="conv-info"><div class="conv-top"><span class="conv-name">' + (isPinned ? window.icon('pin') + ' ' : '') + esc(name) + '</span>' +
+        '<span class="conv-time">' + timeAgo(c.updatedAt) + '</span></div>' +
+        '<div class="conv-bottom"><span class="conv-last-msg">' + (isLocked ? '' : tickFor(c)) + esc(preview) + '</span>' +
+        (isMuted ? '<span class="muted-ico">' + window.icon('bell-off') + '</span>' : '') +
+        (unreadCount > 0 && !isSelf ? '<span class="badge ' + (isMuted ? 'badge-muted' : '') + '">' + unreadCount + '</span>' : '') + '</div></div>';
+      item.onclick = () => unlockThen(c.otherUserId, isLocked, () => window.startChat(c.otherUser.uid, name));
+    }
+    attachLongPress(item, () => openConvSheet(c));
     list.appendChild(item);
   }
 }
@@ -232,8 +250,8 @@ window.openDirectory = async function() {
       <div class="directory-item">
         ${createAvatar(u)}
         <div class="directory-item-info">
-          <div class="directory-item-name">${u.username || 'Utilisateur'}</div>
-          <div class="directory-item-status">${u.status || "Hey, j'utilise Link Messenger !"}</div>
+          <div class="directory-item-name">${esc(u.username || 'Utilisateur')}</div>
+          <div class="directory-item-status">${esc(u.status || "Hey, j'utilise Link Messenger !")}${u.region ? ' · ' + esc(u.region) : ''}</div>
         </div>
         <button class="directory-item-btn" onclick="startChat('${u.uid}', '${(u.username || '').replace(/'/g, "\\'")}')">Discuter</button>
       </div>
@@ -259,10 +277,8 @@ function loadConversations() {
 
   onSnapshot(q, async (snap) => {
     if (snap.empty) {
-      allConvs = [];
-      window.__lmConvs = [];
-      list.innerHTML = '<div class="home-empty"><img src="icons/icon-192.png" alt="" /><h3>Bienvenue sur Link</h3><p>Tu n\'as pas encore de discussion. Trouve un ami et envoie-lui ton premier message.</p><button onclick="openDirectory()">Trouver des personnes</button></div>';
-      updateHero();
+      rawConvs = [];
+      applyAndRender();
       return;
     }
 
@@ -292,25 +308,8 @@ function loadConversations() {
       }
     }
 
-    let archived = [];
-    let pinned = [];
-    try { archived = JSON.parse(localStorage.getItem('archivedConvs')) || []; } catch(e) {}
-    try { pinned = JSON.parse(localStorage.getItem('pinnedConvs')) || []; } catch(e) {}
-
-    const keepArchived = localStorage.getItem('keepArchived') === 'true';
-    allConvs = allConvs.filter(c => !archived.includes(c.otherUserId) || (!keepArchived && c.unread > 0));
-
-    allConvs.sort((a, b) => {
-      const aPinned = pinned.includes(a.otherUserId);
-      const bPinned = pinned.includes(b.otherUserId);
-      if (aPinned && !bPinned) return -1;
-      if (!aPinned && bPinned) return 1;
-      return (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0);
-    });
-
-    window.__lmConvs = allConvs;
-    renderConversations(allConvs);
-    updateHero();
+    rawConvs = allConvs.slice();
+    applyAndRender();
   });
 }
 
@@ -436,4 +435,171 @@ async function maybeAutoReply(convId, data, otherUid) {
 async function sendAuto(convId, otherUid, text) {
   await addDoc(collection(db, 'conversations', convId, 'messages'), { text, senderId: currentUser.uid, read: false, expiresAt: null, replyTo: null, auto: true, createdAt: serverTimestamp() });
   await setDoc(doc(db, 'conversations', convId), { participants: [currentUser.uid, otherUid], lastMessage: text, lastSenderId: currentUser.uid, updatedAt: serverTimestamp(), ['unreadCount_' + otherUid]: increment(1) }, { merge: true });
+}
+
+
+// ============ EN-TÊTE QUI SE RÉDUIT QUAND ON FAIT DÉFILER ============
+function setupCollapse() {
+  const list = document.getElementById('conversations-list');
+  const app = document.querySelector('.app');
+  if (!list || !app) return;
+  let ticking = false;
+  list.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const y = list.scrollTop;
+      const room = list.scrollHeight - list.clientHeight;
+      const collapsed = app.classList.contains('collapsed');
+      // marge de sécurité : on ne réduit que s'il reste assez de place pour défiler (évite le clignotement)
+      if (!collapsed && y > 70 && room > 300) app.classList.add('collapsed');
+      else if (collapsed && y < 8) app.classList.remove('collapsed');
+      ticking = false;
+    });
+  }, { passive: true });
+}
+
+// ============ NOMBRE DE PERSONNES EN LIGNE : RÉSERVÉ À L'ADMINISTRATEUR ============
+async function initAdminPill() {
+  try {
+    const res = await checkAdmin(currentUser);
+    if (!res.ok) return;
+    const brand = document.querySelector('.hero-brand');
+    if (!brand || document.getElementById('online-pill')) return;
+    const pill = document.createElement('a');
+    pill.id = 'online-pill';
+    pill.className = 'online-pill';
+    pill.href = 'admin.html';
+    pill.innerHTML = '<i></i><span>0 en ligne</span>';
+    brand.appendChild(pill);
+    onSnapshot(query(collection(db, 'users'), where('online', '==', true)), snap => {
+      const n = snap.docs.filter(d => { const l = d.data().lastActive; return l && l.toMillis && Date.now() - l.toMillis() < 150000; }).length;
+      pill.querySelector('span').textContent = n + ' en ligne';
+    }, () => {});
+  } catch (e) { /* pas administrateur */ }
+}
+
+
+// ============ LISTE : OUTILS COMMUNS ============
+function readList(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } }
+function writeList(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+function toggleIn(k, id) { const l = readList(k); const i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else l.push(id); writeList(k, l); return i < 0; }
+
+function miniToast(text) {
+  const t = document.createElement('div');
+  t.className = 'mini-toast';
+  t.textContent = text;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2200);
+}
+
+function applyAndRender() {
+  const archived = readList('archivedConvs');
+  const pinned = readList('pinnedConvs');
+  const pinnedGroups = readList('pinnedGroups');
+  const keepArchived = localStorage.getItem('keepArchived') === 'true';
+  const convs = rawConvs.filter(c => !archived.includes(c.otherUserId) || (!keepArchived && c.unread > 0));
+  const items = convs.concat(rawGroups);
+  const isPin = c => (c.isGroup ? pinnedGroups.includes(c.id) : pinned.includes(c.otherUserId));
+  const ts = c => (c.updatedAt && c.updatedAt.seconds) || 0;
+  items.sort((a, b) => (isPin(b) - isPin(a)) || (ts(b) - ts(a)));
+  allConvs = items;
+  window.__lmConvs = convs;
+  filterConversations(currentTab);
+  updateHero();
+}
+
+function loadGroupsList() {
+  onSnapshot(query(collection(db, 'groups'), where('members', 'array-contains', currentUser.uid)), snap => {
+    rawGroups = snap.docs.map(d => {
+      const g = d.data();
+      return { isGroup: true, id: d.id, name: g.name || 'Groupe', members: (g.members || []).length, lastMessage: g.lastMessage || '', lastSenderName: g.lastSenderName || '', updatedAt: g.updatedAt || g.createdAt || null };
+    });
+    applyAndRender();
+  }, () => {});
+}
+
+async function unlockThen(uid, isLocked, fn) {
+  if (!isLocked || sessionStorage.getItem('unlocked_' + uid) === '1' || !window.AppLock || !window.AppLock.isEnabled()) { fn(); return; }
+  const pin = prompt('Discussion verrouillée. Entre ton code PIN :');
+  if (pin === null) return;
+  if (await window.AppLock.check(pin)) { sessionStorage.setItem('unlocked_' + uid, '1'); fn(); }
+  else miniToast('Code incorrect');
+}
+
+// ============ APPUI LONG SUR UNE DISCUSSION ============
+function attachLongPress(el, fn) {
+  let t = null, sx = 0, sy = 0;
+  el.addEventListener('pointerdown', e => {
+    el.__lp = false;
+    sx = e.clientX; sy = e.clientY;
+    t = setTimeout(() => {
+      t = null;
+      el.__lp = true;
+      if (navigator.vibrate && localStorage.getItem('haptics') !== 'false') navigator.vibrate(12);
+      fn();
+    }, 450);
+  });
+  el.addEventListener('pointermove', e => { if (t && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) { clearTimeout(t); t = null; } });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, () => { if (t) { clearTimeout(t); t = null; } }));
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('click', e => { if (el.__lp) { e.stopImmediatePropagation(); e.preventDefault(); el.__lp = false; } }, true);
+}
+
+function openConvSheet(c) {
+  if (document.getElementById('conv-sheet')) return;
+  const ic = n => window.icon(n);
+  const actions = [];
+  let title;
+
+  if (c.isGroup) {
+    title = c.name;
+    const pinnedNow = readList('pinnedGroups').includes(c.id);
+    actions.push(['pin', pinnedNow ? 'Détacher' : 'Épingler', () => { toggleIn('pinnedGroups', c.id); applyAndRender(); }]);
+  } else {
+    const uid = c.otherUserId;
+    const isSelf = uid === currentUser.uid;
+    title = isSelf ? 'Messages enregistrés' : (c.otherUser.username || 'Discussion');
+    const has = k => readList(k).includes(uid);
+    actions.push(['pin', has('pinnedConvs') ? 'Détacher' : 'Épingler', () => { toggleIn('pinnedConvs', uid); applyAndRender(); }]);
+    if (!isSelf) {
+      actions.push(['star', has('favoriteContacts') ? 'Retirer des favoris' : 'Ajouter aux favoris', () => { toggleIn('favoriteContacts', uid); applyAndRender(); }]);
+      actions.push([c.unread > 0 ? 'check-double' : 'chat', c.unread > 0 ? 'Marquer comme lue' : 'Marquer comme non lue', async () => {
+        try { await updateDoc(doc(db, 'conversations', c.id), { ['unreadCount_' + currentUser.uid]: c.unread > 0 ? 0 : 1 }); } catch (e) { miniToast('Action impossible'); }
+      }]);
+      actions.push([has('mutedConvs') ? 'volume' : 'bell-off', has('mutedConvs') ? 'Réactiver le son' : 'Mettre en sourdine', () => { toggleIn('mutedConvs', uid); applyAndRender(); }]);
+      actions.push([has('lockedConvs') ? 'unlock' : 'lock', has('lockedConvs') ? 'Déverrouiller' : 'Verrouiller avec le code', () => {
+        if (!has('lockedConvs') && !(window.AppLock && window.AppLock.isEnabled())) { alert('Définis d\'abord un code PIN : Paramètres, Confidentialité et sécurité.'); return; }
+        toggleIn('lockedConvs', uid); applyAndRender();
+      }]);
+    }
+    actions.push(['archive', 'Archiver', () => { toggleIn('archivedConvs', uid); applyAndRender(); miniToast('Discussion archivée'); }]);
+    actions.push(['trash', 'Vider la discussion', () => {
+      if (!confirm('Vider cette discussion sur cet appareil ? Les messages restent chez ton contact.')) return;
+      localStorage.setItem('clearedAt_' + c.id, String(Date.now()));
+      miniToast('Discussion vidée');
+    }]);
+    if (!isSelf) actions.push(['ban', has('blockedUsers') ? 'Débloquer' : 'Bloquer', () => { const on = toggleIn('blockedUsers', uid); miniToast(on ? 'Utilisateur bloqué' : 'Utilisateur débloqué'); }, true]);
+  }
+
+  const overlay = document.createElement('div');
+  overlay.id = 'conv-sheet';
+  overlay.className = 'sheet-overlay';
+  overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+  const sheet = document.createElement('div');
+  sheet.className = 'sheet';
+  const head = document.createElement('div');
+  head.className = 'sheet-title';
+  head.textContent = title;
+  sheet.appendChild(head);
+  actions.forEach(([icon, label, fn, danger]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sheet-action' + (danger ? ' danger' : '');
+    b.innerHTML = ic(icon) + '<span>' + esc(label) + '</span>';
+    b.onclick = () => { overlay.remove(); fn(); };
+    sheet.appendChild(b);
+  });
+  overlay.appendChild(sheet);
+  document.body.appendChild(overlay);
 }

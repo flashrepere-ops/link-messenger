@@ -11,54 +11,54 @@
   <meta name="theme-color" content="#008069">
 </head>
 <body>
- 
+
 <div class="app">
- 
+
   <div class="header">
     <div class="header-left">
-      <span class="app-name"><span data-icon="status"></span> Statuts</span>
+      <span class="app-name"><span class="svg-icon" data-icon="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" stroke-dasharray="3.2 2.6"/><circle cx="12" cy="12" r="3.6" fill="currentColor" stroke="none"/></svg></span> Statuts</span>
     </div>
   </div>
- 
+
   <div class="conversations" id="status-list">
     <div class="loading">
       <div class="spinner"></div>
       <p>Chargement...</p>
     </div>
   </div>
- 
-  <button class="fab" onclick="openStatusComposer()"><span data-icon="camera"></span></button>
- 
+
+  <button class="fab" onclick="openStatusComposer()"><span class="svg-icon" data-icon="camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h3l1.5-2.5h7L17 8h3a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 8z"/><circle cx="12" cy="13.5" r="3.5"/></svg></span></button>
+
   <!-- COMPOSITEUR DE STATUT -->
   <div class="status-composer-overlay" id="status-composer-overlay" style="display:none">
     <div class="status-composer-header">
-      <button class="back-btn" onclick="closeStatusComposer()"><span data-icon="arrow-left"></span></button>
+      <button class="back-btn" onclick="closeStatusComposer()"><span class="svg-icon" data-icon="arrow-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span></button>
       <span>Nouveau statut</span>
     </div>
     <div class="status-composer-body" id="status-composer-body">
       <div class="status-mode-tabs">
-        <button class="status-mode-tab active" id="mode-tab-photo" onclick="setComposerMode('photo')"><span data-icon="camera"></span> Photo</button>
-        <button class="status-mode-tab" id="mode-tab-text" onclick="setComposerMode('text')"><span data-icon="edit"></span> Texte</button>
+        <button class="status-mode-tab active" id="mode-tab-photo" onclick="setComposerMode('photo')"><span class="svg-icon" data-icon="camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h3l1.5-2.5h7L17 8h3a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 8z"/><circle cx="12" cy="13.5" r="3.5"/></svg></span> Photo</button>
+        <button class="status-mode-tab" id="mode-tab-text" onclick="setComposerMode('text')"><span class="svg-icon" data-icon="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></span> Texte</button>
       </div>
- 
+
       <div id="composer-photo-mode">
         <div id="status-photo-preview" class="status-photo-preview">
           <button class="status-pick-photo-btn" onclick="document.getElementById('status-photo-input').click()">
-            <span data-icon="camera"></span> Choisir une photo
+            <span class="svg-icon" data-icon="camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h3l1.5-2.5h7L17 8h3a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 8z"/><circle cx="12" cy="13.5" r="3.5"/></svg></span> Choisir une photo
           </button>
         </div>
         <input type="text" id="status-caption" placeholder="Ajouter une légende..." />
       </div>
- 
+
       <div id="composer-text-mode" style="display:none">
         <textarea id="status-text-content" placeholder="Quoi de neuf ?" rows="5"></textarea>
       </div>
- 
+
       <button class="settings-btn" onclick="publishStatus()">Publier le statut</button>
     </div>
     <input type="file" id="status-photo-input" accept="image/*" style="display:none" onchange="handleStatusPhoto(event)" />
   </div>
- 
+
   <!-- VISIONNEUSE DE STATUT -->
   <div class="status-viewer-overlay" id="status-viewer-overlay" style="display:none" onclick="closeStatusViewer(event)">
     <div class="status-viewer-box">
@@ -66,33 +66,33 @@
         <div class="avatar" id="viewer-avatar" style="width:36px;height:36px;font-size:14px"></div>
         <div class="status-viewer-username" id="viewer-username"></div>
         <div class="status-viewer-time" id="viewer-time"></div>
-        <button class="directory-close" onclick="closeStatusViewer()"><span data-icon="x"></span></button>
+        <button class="directory-close" onclick="closeStatusViewer()"><span class="svg-icon" data-icon="x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
       </div>
       <div class="status-viewer-content" id="status-viewer-content"></div>
     </div>
   </div>
- 
+
   <div class="bottom-nav">
     <button class="nav-btn" onclick="window.location.href='home.html'">
-      <span><span data-icon="chat"></span></span>
+      <span><span class="svg-icon" data-icon="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 20.5l1.6-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg></span></span>
       <span>Discussions</span>
     </button>
     <button class="nav-btn" onclick="window.location.href='calls.html'">
-      <span><span data-icon="phone"></span></span>
+      <span><span class="svg-icon" data-icon="phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3.5h3.5l1.8 4.5-2.2 1.4a11 11 0 0 0 5 5l1.4-2.2 4.5 1.8V17a2.5 2.5 0 0 1-2.7 2.5A15.5 15.5 0 0 1 3.5 6.2 2.5 2.5 0 0 1 5 3.5z"/></svg></span></span>
       <span>Appels</span>
     </button>
     <button class="nav-btn active">
-      <span><span data-icon="status"></span></span>
+      <span><span class="svg-icon" data-icon="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" stroke-dasharray="3.2 2.6"/><circle cx="12" cy="12" r="3.6" fill="currentColor" stroke="none"/></svg></span></span>
       <span>Statuts</span>
     </button>
     <button class="nav-btn" onclick="window.location.href='tools.html'">
-      <span><span data-icon="tool"></span></span>
+      <span><span class="svg-icon" data-icon="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.7 6.3a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9a4 4 0 0 0-2-2z"/></svg></span></span>
       <span>Outils</span>
     </button>
   </div>
- 
+
 </div>
- 
+
 <script type="module" src="ui.js"></script>
 <script type="module" src="status.js"></script>
 </body>

@@ -3,11 +3,11 @@
 // =====================================================
 import { auth, db } from './firebase-config.js';
 import { collection, getDocs, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
- 
+
 const ic = (n) => (window.icon ? window.icon(n) : '');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
- 
+
 const PAGES = [
   ['Compte et profil', 'settings.html#view-compte', 'nom statut photo biographie mot de passe supprimer compte email'],
   ['Confidentialité et sécurité', 'settings.html#view-confidentialite', 'bloqués accusés de lecture vu dernière fois code pin verrouillage messages éphémères auto-suppression'],
@@ -18,24 +18,25 @@ const PAGES = [
   ['Dynamisme et confort', 'settings.html#view-experience', 'animations haptique bulles police compact heures calmes vocaux vitesse verrouillage automatique'],
   ['Accessibilité', 'settings.html#view-accessibilite', 'contraste gras'],
   ['Avancé et développeur', 'settings.html#view-avance', 'identifiant uid logs réinitialiser'],
+  ['Ma boutique', 'shop.html', 'boutique catalogue produits facture vendre commerce business'],
   ['Messages enregistrés', 'tools.html#saved', 'notes personnelles enregistrer'],
   ['Mon code QR', 'tools.html#qr', 'qr code partager profil ajouter ami'],
   ['Diffusion', 'tools.html#broadcast', 'envoyer à plusieurs liste diffusion'],
   ['Link Pay', 'tools.html', 'portefeuille solde argent paiement'],
   ['Lia, l\'assistante', 'ai.html', 'ia intelligence artificielle assistante bot']
 ];
- 
+
 const CHIPS = [['all', 'Tout'], ['chats', 'Discussions'], ['messages', 'Messages'], ['users', 'Utilisateurs'], ['groups', 'Groupes'], ['settings', 'Réglages']];
- 
+
 let ready = false;
 let chip = 'all';
 let usersCache = null;
 let groupsCache = null;
 const msgCache = new Map();
 let timer = null;
- 
+
 function el(id) { return document.getElementById(id); }
- 
+
 function init() {
   if (ready) return;
   ready = true;
@@ -56,7 +57,7 @@ function init() {
     else if (r.dataset.act === 'url') window.location.href = r.dataset.url;
   });
 }
- 
+
 export function openGlobalSearch() {
   init();
   el('search-overlay').style.display = 'flex';
@@ -65,17 +66,17 @@ export function openGlobalSearch() {
   run();
   setTimeout(() => input.focus(), 50);
 }
- 
+
 export function closeGlobalSearch() {
   el('search-overlay').style.display = 'none';
 }
- 
+
 async function loadUsers() {
   if (usersCache) return usersCache;
   try { usersCache = (await getDocs(collection(db, 'users'))).docs.map(d => d.data()); } catch (e) { usersCache = []; }
   return usersCache;
 }
- 
+
 async function loadGroups() {
   if (groupsCache) return groupsCache;
   try {
@@ -84,7 +85,7 @@ async function loadGroups() {
   } catch (e) { groupsCache = []; }
   return groupsCache;
 }
- 
+
 async function loadMessagesOf(convId) {
   if (msgCache.has(convId)) return msgCache.get(convId);
   let list = [];
@@ -96,7 +97,7 @@ async function loadMessagesOf(convId) {
   msgCache.set(convId, list);
   return list;
 }
- 
+
 function snippet(text, q) {
   const i = norm(text).indexOf(q);
   if (i < 0) return esc(text.slice(0, 80));
@@ -105,15 +106,15 @@ function snippet(text, q) {
   const rel = i - start;
   return (start > 0 ? '…' : '') + esc(part.slice(0, rel)) + '<mark>' + esc(part.slice(rel, rel + q.length)) + '</mark>' + esc(part.slice(rel + q.length));
 }
- 
+
 function section(title, rows) {
   return rows.length ? '<div class="search-section"><div class="search-section-title">' + title + ' <span>' + rows.length + '</span></div>' + rows.join('') + '</div>' : '';
 }
- 
+
 function row(icon, title, sub, attrs) {
   return '<button type="button" class="search-row" ' + attrs + '><span class="search-row-icon">' + ic(icon) + '</span><span class="search-row-text"><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></button>';
 }
- 
+
 async function run() {
   const out = el('search-results');
   const q = norm(el('global-search-input').value.trim().replace(/^@/, ''));
@@ -125,7 +126,7 @@ async function run() {
   const me = auth.currentUser ? auth.currentUser.uid : '';
   const want = k => chip === 'all' || chip === k;
   const sections = [];
- 
+
   const convs = window.__lmConvs || [];
   if (want('chats')) {
     const rows = convs.filter(c => norm(c.otherUser && c.otherUser.username).includes(q)).slice(0, 15)

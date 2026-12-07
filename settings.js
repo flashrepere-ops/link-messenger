@@ -2,6 +2,8 @@ import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signOut, updatePassword, deleteUser, reauthenticateWithCredential, EmailAuthProvider, GoogleAuthProvider, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { watchWallet, formatFCFA } from './wallet.js';
+import { checkAdmin } from './admin-check.js';
+import { STICKERS } from './stickers.js';
 
 let currentUser = null;
 let currentUserData = null;
@@ -72,6 +74,7 @@ function loadSettings() {
 window.saveProfile = async function() {
   const username = document.getElementById('new-username').value.trim();
   const status = document.getElementById('new-status').value.trim();
+  const region = document.getElementById('new-region').value.trim();
   const avatarFile = document.getElementById('avatar-file').files[0];
 
   if (!username) {
@@ -87,7 +90,7 @@ window.saveProfile = async function() {
       reader.onload = async (e) => {
         avatarUrl = await window.LM_compressDataUrl(e.target.result, 400);
         await updateDoc(doc(db, 'users', currentUser.uid), {
-          username, status, avatar: avatarUrl
+          username, status, region, avatar: avatarUrl
         });
         showMsg('Profil mis à jour !');
         document.getElementById('profile-name').textContent = username;
@@ -100,7 +103,7 @@ window.saveProfile = async function() {
       reader.readAsDataURL(avatarFile);
     } else {
       await updateDoc(doc(db, 'users', currentUser.uid), {
-        username, status
+        username, status, region
       });
       showMsg('Profil mis à jour !');
       document.getElementById('profile-name').textContent = username;
@@ -843,6 +846,7 @@ function downloadFile(name, content, type) {
 }
 
 function loadExtraViewState(viewId) {
+  if (viewId === 'view-compte') loadCompteExtras();
   if (viewId === 'view-confidentialite') refreshLockStatus();
   if (viewId === 'view-experience') loadExperienceState();
   if (viewId === 'view-notifications') {
@@ -1025,9 +1029,9 @@ async function checkAdminAccess() {
   const uidEl = document.getElementById('my-uid');
   if (uidEl) uidEl.textContent = currentUser.uid;
   try {
-    const snap = await getDoc(doc(db, 'admins', currentUser.uid));
+    const res = await checkAdmin(currentUser);
     const entry = document.getElementById('admin-entry');
-    if (entry) entry.style.display = snap.exists() ? 'flex' : 'none';
+    if (entry) entry.style.display = res.show ? 'flex' : 'none';
   } catch(e) { /* pas administrateur */ }
 }
 
@@ -1050,4 +1054,31 @@ function startWalletWatch() {
     const el = document.getElementById('wallet-balance');
     if (el) el.textContent = 'Solde de test : ' + formatFCFA(w.balance);
   });
+}
+
+
+// ============ AVATARS (sans visage) ET RÉGION ============
+function svgToDataUrl(svg) { return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg))); }
+
+function loadCompteExtras() {
+  const region = document.getElementById('new-region');
+  if (region && currentUserData) region.value = currentUserData.region || '';
+  const grid = document.getElementById('avatar-grid');
+  if (!grid) return;
+  grid.innerHTML = STICKERS.slice(0, 12).map(s => '<button type="button" class="avatar-choice" data-id="' + s.id + '" title="' + s.name + '">' + s.svg + '</button>').join('');
+  grid.onclick = async e => {
+    const b = e.target.closest('[data-id]');
+    if (!b) return;
+    const st = STICKERS.find(x => x.id === b.dataset.id);
+    const url = svgToDataUrl(st.svg);
+    try {
+      await updateDoc(doc(db, 'users', currentUser.uid), { avatar: url });
+      currentUserData.avatar = url;
+      const av = document.getElementById('profile-avatar');
+      av.style.backgroundImage = 'url(' + url + ')';
+      av.style.backgroundSize = 'cover';
+      av.textContent = '';
+      showMsg('Avatar enregistré !');
+    } catch (err) { showMsg('Enregistrement impossible.', true); }
+  };
 }
