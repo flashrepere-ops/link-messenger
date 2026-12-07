@@ -1,45 +1,58 @@
 import { auth, db } from './firebase-config.js';
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { onAuthStateChanged, sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { checkAdmin } from './admin-check.js';
 import {
-  doc, getDoc, getDocs, collection, query, orderBy, limit,
+  doc, getDoc, getDocs, collection, query, where, orderBy, limit,
   addDoc, setDoc, deleteDoc, serverTimestamp, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
- 
+
 if (localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark-mode');
 if (localStorage.getItem('powerSaver') === 'true') document.body.classList.add('power-saver');
 const savedAccent = localStorage.getItem('accentColor');
 if (savedAccent) document.documentElement.style.setProperty('--accent-color', savedAccent);
- 
+
 let me = null;
 let usersCache = [];
 let bannedSet = new Set();
- 
+
 // Tout texte venant de la base est échappé avant affichage
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
- 
+
 function toast(text, isError = false) {
   const el = document.getElementById('settings-msg');
   el.textContent = text;
   el.style.color = isError ? '#fda4af' : '#6ee7b7';
   setTimeout(() => { el.textContent = ''; }, 3000);
 }
- 
+
 function fmtDate(ts) {
   try { return ts && ts.toDate ? ts.toDate().toLocaleString('fr-FR') : ''; } catch(e) { return ''; }
 }
- 
+
 onAuthStateChanged(auth, async (user) => {
   if (!user) { window.location.href = 'index.html'; return; }
   me = user;
- 
-  let isAdmin = false;
-  try {
-    const snap = await getDoc(doc(db, 'admins', user.uid));
-    isAdmin = snap.exists();
-  } catch(e) { isAdmin = false; }
- 
+
+  const res = await checkAdmin(user);
+  const isAdmin = res.ok;
+
   document.getElementById('admin-loading').style.display = 'none';
- 
+
+  if (res.needsVerification) {
+    const box = document.getElementById('admin-denied');
+    box.style.display = 'block';
+    box.innerHTML = `
+      <h3 style="margin-bottom:8px">Vérifie ton e-mail</h3>
+      <p style="font-size:14px;color:var(--text-muted);line-height:1.6">Ton adresse <b>${esc(user.email)}</b> est reconnue comme administrateur, mais elle doit d'abord être vérifiée pour activer les droits.</p>
+      <button class="settings-btn" id="verify-send" style="width:100%;margin-top:14px">Envoyer l'e-mail de vérification</button>
+      <button class="settings-btn" id="verify-done" style="width:100%;margin-top:8px">J'ai cliqué sur le lien : recharger</button>`;
+    document.getElementById('verify-send').onclick = async () => {
+      try { await sendEmailVerification(user); toast('E-mail envoyé : ouvre ta boîte de réception.'); } catch(e) { toast("Envoi impossible pour l'instant.", true); }
+    };
+    document.getElementById('verify-done').onclick = async () => { try { await user.reload(); } catch(e) {} window.location.reload(); };
+    return;
+  }
+
   if (!isAdmin) {
     const box = document.getElementById('admin-denied');
     box.style.display = 'block';
@@ -56,11 +69,11 @@ onAuthStateChanged(auth, async (user) => {
       </ol>`;
     return;
   }
- 
+
   document.getElementById('admin-content').style.display = 'block';
   loadDashboard();
 });
- 
+
 window.showTab = function(name) {
   document.querySelectorAll('.admin-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
   document.querySelectorAll('.admin-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
@@ -69,7 +82,7 @@ window.showTab = function(name) {
   if (name === 'news') loadAnnouncements();
   if (name === 'statuses') loadStatuses();
 };
- 
+
 // ---------- Tableau de bord ----------
 window.loadDashboard = async function() {
   const grid = document.getElementById('stat-grid');
@@ -85,13 +98,20 @@ window.loadDashboard = async function() {
     try { return (await getCountFromServer(collection(db, col))).data().count; }
     catch(e) { return '—'; }
   }));
+  let onlineNow = '—';
+  try {
+    const snap = await getDocs(query(collection(db, 'users'), where('online', '==', true)));
+    onlineNow = snap.docs.filter(d => { const l = d.data().lastActive; return l && l.toMillis && Date.now() - l.toMillis() < 150000; }).length;
+  } catch (e) {}
+  defs.unshift(['online', 'En ligne maintenant', '👥']);
+  results.unshift(onlineNow);
   grid.innerHTML = defs.map((d, i) => `
     <div class="stat-tile">
       <div class="stat-num">${esc(results[i])}</div>
       <div class="stat-label">${d[2]} ${esc(d[1])}</div>
     </div>`).join('');
 };
- 
+
 // ---------- Utilisateurs ----------
 async function loadUsers() {
   const list = document.getElementById('users-list');
@@ -108,16 +128,16 @@ async function loadUsers() {
     list.innerHTML = '<p style="color:#fda4af">Impossible de charger les utilisateurs.</p>';
   }
 }
- 
+
 window.renderUsers = function() {
   const list = document.getElementById('users-list');
   const q = document.getElementById('user-search').value.trim().toLowerCase();
   const rows = usersCache
     .filter(u => !q || (u.username || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q))
     .sort((a, b) => (a.username || '').localeCompare(b.username || ''));
- 
+
   if (!rows.length) { list.innerHTML = '<p style="color:var(--text-muted);text-align:center">Aucun utilisateur.</p>'; return; }
- 
+
   list.innerHTML = rows.map(u => {
     const banned = bannedSet.has(u.id);
     const isMe = u.id === me.uid;
@@ -134,7 +154,7 @@ window.renderUsers = function() {
       </div>`;
   }).join('');
 };
- 
+
 window.toggleBan = async function(uid) {
   if (uid === me.uid) return;
   try {
@@ -153,7 +173,7 @@ window.toggleBan = async function(uid) {
     toast('Action refusée (vérifie les règles Firestore).', true);
   }
 };
- 
+
 window.deleteUserProfile = async function(uid) {
   const u = usersCache.find(x => x.id === uid);
   if (!confirm(`Supprimer le profil de « ${(u && u.username) || uid} » ?\n\nCela retire son profil de l'annuaire. Son compte de connexion existera encore : pour le supprimer vraiment, utilise Firebase > Authentication.`)) return;
@@ -166,7 +186,7 @@ window.deleteUserProfile = async function(uid) {
     toast('Suppression refusée (vérifie les règles Firestore).', true);
   }
 };
- 
+
 // ---------- Annonces ----------
 window.publishAnnouncement = async function() {
   const input = document.getElementById('news-text');
@@ -181,7 +201,7 @@ window.publishAnnouncement = async function() {
     toast('Publication refusée (vérifie les règles Firestore).', true);
   }
 };
- 
+
 async function loadAnnouncements() {
   const list = document.getElementById('news-list');
   try {
@@ -202,7 +222,7 @@ async function loadAnnouncements() {
     list.innerHTML = '<p style="color:#fda4af">Impossible de charger les annonces.</p>';
   }
 }
- 
+
 window.deleteAnnouncement = async function(id) {
   if (!confirm('Supprimer cette annonce ?')) return;
   try {
@@ -212,7 +232,7 @@ window.deleteAnnouncement = async function(id) {
     toast('Suppression refusée.', true);
   }
 };
- 
+
 // ---------- Modération des statuts ----------
 async function loadStatuses() {
   const list = document.getElementById('statuses-list');
@@ -245,7 +265,7 @@ async function loadStatuses() {
     list.innerHTML = '<p style="color:#fda4af">Impossible de charger les statuts.</p>';
   }
 }
- 
+
 window.deleteStatus = async function(id) {
   if (!confirm('Supprimer ce statut ?')) return;
   try {

@@ -16,5 +16,7 @@ export const APP_CONFIG = {
     downloadUrl: ''
   },
   // Adresse du pont Lia -> NOVA une fois déployé, par exemple https://ton-projet.vercel.app/api/nova/bridge
+  // Adresses e-mail des administrateurs (l'e-mail doit être vérifié pour agir ; les règles Firestore le contrôlent aussi)
+  adminEmails: ['pilotepower2@gmail.com'],
   bridgeUrl: ''
 };

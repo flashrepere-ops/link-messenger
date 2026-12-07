@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Boutique - Link Messenger</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/favicon.ico">
+  <meta name="theme-color" content="#03201b">
+  <style>
+    .shop-wrap { max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 40px; }
+    .shop-card { margin: 12px; padding: 16px; border-radius: 22px; background: var(--glass-bg); border: 1px solid var(--glass-border); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 10px 30px rgba(0,0,0,.25); }
+    .shop-card h2 { font-size: 22px; color: #fff; margin-bottom: 4px; }
+    .shop-card p { font-size: 14px; color: var(--text-muted); line-height: 1.5; }
+    .shop-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .shop-actions button { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--glass-border); background: var(--glass-bg-strong); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .shop-actions button.primary { background: var(--accent-color); border-color: transparent; }
+    .product-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 12px; }
+    .product { border-radius: 20px; overflow: hidden; background: var(--glass-bg); border: 1px solid var(--glass-border); display: flex; flex-direction: column; }
+    .product-img { aspect-ratio: 1; background: rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+    .product-img img { width: 100%; height: 100%; object-fit: cover; }
+    .product-img .svg-icon { width: 36px; height: 36px; }
+    .product-body { padding: 10px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+    .product-body b { font-size: 14px; color: #fff; }
+    .product-price { font-size: 15px; font-weight: 800; color: #6ee7b7; }
+    .product-body small { font-size: 12px; color: var(--text-muted); }
+    .product-btn { margin-top: auto; padding: 9px; border: none; border-radius: 12px; background: var(--accent-color); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .product-btn.danger { background: rgba(241,92,109,.85); }
+    .shop-empty { text-align: center; color: var(--text-muted); padding: 30px 20px; font-size: 14px; }
+    .inv-line { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 14px; }
+    .inv-line input[type="number"] { width: 64px !important; margin: 0 !important; padding: 6px !important; }
+    #invoice-print { display: none; }
+    .invoice-sheet { background: #fff; color: #111; padding: 22px; border-radius: 12px; font-size: 14px; }
+    .invoice-sheet h2 { font-size: 20px; margin-bottom: 2px; color: #111; }
+    .invoice-sheet table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+    .invoice-sheet th, .invoice-sheet td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #ddd; }
+    .invoice-sheet td:last-child, .invoice-sheet th:last-child { text-align: right; }
+    .invoice-total { text-align: right; font-size: 18px; font-weight: 800; }
+    @media print {
+      body > *:not(#invoice-print) { display: none !important; }
+      #invoice-print { display: block !important; position: static; }
+      body { background: #fff !important; }
+      body::before { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="shop-wrap">
+  <div class="settings-header">
+    <button class="back-btn" onclick="window.history.back()"><span class="svg-icon" data-icon="arrow-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span></button>
+    <span id="shop-title">Boutique</span>
+  </div>
+  <div id="shop-root"><div class="loading"><div class="spinner"></div><p>Chargement...</p></div></div>
+  <div id="settings-msg" class="settings-msg"></div>
+</div>
+<div id="invoice-print"></div>
+<script type="module" src="ui.js"></script>
+<script type="module" src="shop.js"></script>
+</body>
+</html>

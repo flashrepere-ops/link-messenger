@@ -6,7 +6,7 @@
 //  4. Compression des images avant envoi
 //  5. Verrouillage de l'application par code PIN
 // =====================================================
- 
+
 // ---------- 1. ICÔNES SVG ----------
 const ICONS = {
   'chat': '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 20.5l1.6-5.3A8.5 8.5 0 1 1 21 11.5z"/>',
@@ -97,7 +97,7 @@ const ICONS = {
   'backspace': '<path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7 6-7z"/><path d="M13 10l4 4M17 10l-4 4"/>',
   'wallet': '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.5h2"/>'
 };
- 
+
 // emoji (sans sélecteur de variation) -> nom d'icône
 const EMOJI_MAP = {
   '💬': 'chat', '📞': 'phone', '📵': 'phone-off', '🔵': 'status', '⚙': 'settings', '🔍': 'search',
@@ -113,39 +113,39 @@ const EMOJI_MAP = {
   '🔤': 'type', '🌗': 'contrast', '⌨': 'keyboard', '⏱': 'timer', '⏹': 'stop', '♿': 'accessibility',
   '📳': 'vibrate', '🎵': 'music', 'ℹ': 'info', '✨': 'sparkles', '👑': 'crown', '📢': 'megaphone', '💳': 'wallet', '🕐': 'clock', '⌫': 'backspace', '↩': 'reply', '↪': 'forward'
 };
- 
+
 const SVG_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">';
- 
+
 function iconHtml(name, extraClass) {
   const inner = ICONS[name];
   if (!inner) return '';
   return '<span class="svg-icon' + (extraClass ? ' ' + extraClass : '') + '" data-icon="' + name + '">' + SVG_OPEN + inner + '</svg></span>';
 }
- 
+
 function iconEl(name) {
   const tpl = document.createElement('template');
   tpl.innerHTML = iconHtml(name);
   return tpl.content.firstChild;
 }
- 
+
 window.icon = iconHtml;
 window.setIcon = function(el, name) { el.innerHTML = iconHtml(name); };
- 
+
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const emojiKeys = Object.keys(EMOJI_MAP).sort((a, b) => b.length - a.length).map(escRe).join('|');
 const RE_TEST = new RegExp('(?:' + emojiKeys + ')', 'u');
 const RE_ALL = new RegExp('(' + emojiKeys + ')\\uFE0F?', 'gu');
- 
+
 // Contenus écrits par les utilisateurs : on ne touche jamais aux emojis qu'ils contiennent
 const SKIP = 'script,style,textarea,option,select,title,input,.svg-icon,.no-icons,.msg-text,.ai-bubble,' +
   '.status-viewer-text-content,.status-viewer-caption,.conv-last-msg,.emoji-grid,.emoji-btn,.quick-reply-item,.qr-row span';
- 
+
 function convertTextNode(node) {
   const text = node.nodeValue;
   if (!text || !RE_TEST.test(text)) return;
   const parent = node.parentElement;
   if (!parent || parent.closest(SKIP)) return;
- 
+
   const frag = document.createDocumentFragment();
   let last = 0;
   for (const m of text.matchAll(RE_ALL)) {
@@ -159,23 +159,23 @@ function convertTextNode(node) {
   if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
   node.parentNode.replaceChild(frag, node);
 }
- 
+
 function scan(root) {
   if (!root) return;
   if (root.nodeType === Node.TEXT_NODE) { convertTextNode(root); return; }
   if (root.nodeType !== Node.ELEMENT_NODE) return;
   if (root.closest && root.closest('.svg-icon')) return;
- 
+
   const filled = root.matches && root.matches('[data-icon]:empty') ? [root] : [];
   root.querySelectorAll && root.querySelectorAll('[data-icon]:empty').forEach(e => filled.push(e));
   filled.forEach(e => { const n = iconEl(e.dataset.icon); if (n) e.replaceWith(n); });
- 
+
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
   nodes.forEach(convertTextNode);
 }
- 
+
 function injectIconCss() {
   if (document.getElementById('lm-icon-css')) return;
   const s = document.createElement('style');
@@ -206,7 +206,7 @@ body.a11y-bold :where(*){font-weight:600}
 `;
   document.head.appendChild(s);
 }
- 
+
 let converting = false;
 function startIcons() {
   injectIconCss();
@@ -222,13 +222,13 @@ function startIcons() {
     } finally { converting = false; }
   }).observe(document.body, { childList: true, subtree: true, characterData: true });
 }
- 
+
 // ---------- 2. ACCESSIBILITÉ ----------
 window.LM_applyA11y = function() {
   document.body.classList.toggle('a11y-contrast', localStorage.getItem('a11yContrast') === 'true');
   document.body.classList.toggle('a11y-bold', localStorage.getItem('a11yBold') === 'true');
 };
- 
+
 window.LM_applyPrefs = function() {
   const root = document.documentElement;
   const dyn = localStorage.getItem('dynamism') || 'soft';
@@ -246,7 +246,7 @@ window.LM_applyPrefs = function() {
   document.body.classList.toggle('compact', localStorage.getItem('compact') === 'true');
   document.body.classList.toggle('hide-badges', localStorage.getItem('hideBadges') === 'true');
 };
- 
+
 // ---------- 3. SONS & VIBRATION ----------
 window.LM_playTone = function(name) {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -276,7 +276,7 @@ window.LM_playTone = function(name) {
     setTimeout(() => { try { ctx.close(); } catch(e) {} }, 1500);
   } catch(e) {}
 };
- 
+
 function inQuietHours() {
   if (localStorage.getItem('quietHours') !== 'true') return false;
   const toMin = s => { const p = (s || '').split(':').map(Number); return p[0] * 60 + (p[1] || 0); };
@@ -286,7 +286,7 @@ function inQuietHours() {
   const cur = now.getHours() * 60 + now.getMinutes();
   return start <= end ? (cur >= start && cur < end) : (cur >= start || cur < end);
 }
- 
+
 window.LM_notify = function() {
   if (inQuietHours()) return;
   if (localStorage.getItem('sound') !== 'false') {
@@ -295,7 +295,7 @@ window.LM_notify = function() {
   }
   if (localStorage.getItem('vibrate') !== 'false' && navigator.vibrate) navigator.vibrate([120, 60, 120]);
 };
- 
+
 // ---------- 4. COMPRESSION D'IMAGES ----------
 // Les images sont stockées dans Firestore (limite ~1 Mo par document) : on les réduit avant l'envoi.
 window.LM_compressDataUrl = function(dataUrl, maxDimOverride) {
@@ -320,7 +320,7 @@ window.LM_compressDataUrl = function(dataUrl, maxDimOverride) {
     img.src = dataUrl;
   });
 };
- 
+
 // ---------- 5. VERROUILLAGE PAR CODE PIN ----------
 // Verrou local de l'écran : il protège contre un regard indiscret, pas contre un utilisateur averti.
 async function sha(pin) {
@@ -328,7 +328,7 @@ async function sha(pin) {
   const hash = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
- 
+
 window.AppLock = {
   isEnabled: () => !!localStorage.getItem('appLockHash'),
   async setPin(pin) {
@@ -342,7 +342,7 @@ window.AppLock = {
     return true;
   }
 };
- 
+
 function showLockScreen() {
   const css = document.createElement('style');
   css.textContent = `
@@ -359,19 +359,19 @@ function showLockScreen() {
 @keyframes lmShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 `;
   document.head.appendChild(css);
- 
+
   const box = document.createElement('div');
   box.id = 'lm-lock';
   box.innerHTML = '<span class="svg-icon lock-ico">' + SVG_OPEN + ICONS.lock + '</svg></span>' +
     '<h2>Link Messenger est verrouillé</h2><div class="dots"><i></i><i></i><i></i><i></i></div><div class="err"></div>' +
     '<div class="pad">' + [1,2,3,4,5,6,7,8,9,'',0,'<'].map(k => k === '' ? '<span></span>' : '<button data-k="' + k + '">' + (k === '<' ? '<span class="svg-icon" style="width:26px;height:26px">' + SVG_OPEN + ICONS.backspace + '</svg></span>' : k) + '</button>').join('') + '</div>';
   document.body.appendChild(box);
- 
+
   let entered = '';
   const dots = box.querySelectorAll('.dots i');
   const err = box.querySelector('.err');
   const render = () => dots.forEach((d, i) => d.classList.toggle('on', i < entered.length));
- 
+
   box.querySelector('.pad').addEventListener('click', async e => {
     const btn = e.target.closest('button');
     if (!btn) return;
@@ -392,18 +392,18 @@ function showLockScreen() {
     }
   });
 }
- 
+
 // ---------- 6. RETOUR HAPTIQUE ----------
 document.addEventListener('pointerdown', e => {
   if (localStorage.getItem('haptics') === 'false' || !navigator.vibrate) return;
   if (e.target.closest && e.target.closest('button, .nav-btn, .conv-item, .settings-category-item, .toggle')) navigator.vibrate(6);
 }, { passive: true });
- 
+
 // ---------- 7. VITESSE DES MESSAGES VOCAUX ----------
 document.addEventListener('play', e => {
   if (e.target && e.target.tagName === 'AUDIO') e.target.playbackRate = Number(localStorage.getItem('voiceSpeed') || 1);
 }, true);
- 
+
 // ---------- 8. VERROUILLAGE AUTOMATIQUE ----------
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { sessionStorage.setItem('lmHiddenAt', String(Date.now())); return; }
@@ -415,12 +415,12 @@ document.addEventListener('visibilitychange', () => {
     showLockScreen();
   }
 });
- 
+
 // ---------- DÉMARRAGE ----------
 function boot() {
-  window.LM_applyA11y();
-  window.LM_applyPrefs();
-  startIcons();
+  try { startIcons(); } catch (e) { console.error(e); }
+  try { window.LM_applyA11y(); } catch (e) {}
+  try { window.LM_applyPrefs(); } catch (e) {}
   if (!/call\.html$/.test(location.pathname)) {
     import('./presence.js').catch(() => {});
     import('./webbanner.js').catch(() => {});
@@ -428,6 +428,6 @@ function boot() {
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (window.AppLock.isEnabled() && sessionStorage.getItem('appUnlocked') !== 'true') showLockScreen();
 }
- 
+
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
